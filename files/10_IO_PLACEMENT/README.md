@@ -10,7 +10,7 @@
 |---|---|---|---|
 | [pin_assignment.rpt](reports/27-odb-applydeftemplate.odb-applydeftemplate.log) | log of applying the DEF template; the flow writes no separate pin report | here | 6.0 kB |
 | [disconnected_pins.txt](reports/50-odb-reportdisconnectedpins.full_disconnected_pins_table.txt) | disconnected pin table | here | 4.7 kB |
-| `top.io.def` | layout with pins (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.3 MB |
-| `top.io.odb` | layout with pins (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 16.4 MB |
+| `top.io.def` | layout with pins (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 5.3 MB |
+| `top.io.odb` | layout with pins (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 16.4 MB |
 | [info.yaml](../../info.yaml) | pin names | repository | 2.5 kB |
 | [pins.md](../../docs/spec/pins.md) | pin specification | repository | 14.1 kB |

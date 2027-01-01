@@ -1,8 +1,8 @@
 # Results that only a run can give, each with its CI run or its command. scripts/page_numbers.py copies them into docs/numbers.json and the pages.
 # After a new layout or a new full run: change the value and the run here, then ./cleo.sh refresh-docs.
-gl_tests:     {value: 193, run: 52238805297, what: "system tests on the netlist of the finished layout"}
-gl_x_fail:    {value: 3, run: 52247960300, what: "of them, failing when every register starts unknown (X)"}
-slow_run:     {value: 704, run: 52247960300, what: "slow simulator tests in the last full run"}
+gl_tests:     {value: 217, run: 53146843151, what: "system tests on the netlist of the finished layout (gds run 52278803811), on each of 3 seeds; the run prints 219 with the 2 of the Joybus demo"}
+gl_x_fail:    {value: 3, run: 53146843151, what: "of them, failing when every register starts unknown (X)"}
+slow_run:     {value: 716, run: 53146843151, what: "slow simulator tests in the last full run"}
 sigrok_all:   {value: 373, by: "make sigrok, docs/08_verification.md section 14", what: "captures given to sigrok's decoders"}
 sigrok_ok:    {value: 361, by: "make sigrok, docs/08_verification.md section 14", what: "of them, decoded as sent"}
 sim_clocks:   {value: 1239000, by: "./cleo.sh sim-check", what: "clocks of the recorded tests replayed in the WebAssembly build of the chip"}
@@ -18,9 +18,9 @@ p_busy_fast:  {value: 14.07, run: 52238820059, what: "the same, fast corner"}
 p_eth:        {value: 8.76, run: 52238820059, what: "power, typical corner, 10BASE-T receive, 40 MHz, mW"}
 p_eth_slow:   {value: 7.08, run: 52238820059, what: "the same, slow corner"}
 p_eth_fast:   {value: 10.90, run: 52238820059, what: "the same, fast corner"}
-ir_vpwr:      {value: 0.805, run: 52238805297, what: "largest drop on VPWR, fed by Tiny Tapeout's straps, mV"}
-ir_vgnd:      {value: 0.595, run: 52238805297, what: "largest drop on VGND, same case, mV"}
-ir_both:      {value: 1.371, run: 52238805297, what: "both nets at one cell, same case, mV"}
-ir_edge_vpwr: {value: 5.909, run: 52238805297, what: "largest drop on VPWR, fed at one die edge only, mV"}
-ir_edge_vgnd: {value: 4.983, run: 52238805297, what: "largest drop on VGND, same case, mV"}
-ir_edge_both: {value: 10.831, run: 52238805297, what: "both nets at one cell, same case, mV"}
+ir_vpwr:      {value: 0.805, run: 52278803811, what: "largest drop on VPWR, fed by Tiny Tapeout's straps, mV"}
+ir_vgnd:      {value: 0.595, run: 52278803811, what: "largest drop on VGND, same case, mV"}
+ir_both:      {value: 1.371, run: 52278803811, what: "both nets at one cell, same case, mV"}
+ir_edge_vpwr: {value: 5.909, run: 52278803811, what: "largest drop on VPWR, fed at one die edge only, mV"}
+ir_edge_vgnd: {value: 4.983, run: 52278803811, what: "largest drop on VGND, same case, mV"}
+ir_edge_both: {value: 10.831, run: 52278803811, what: "both nets at one cell, same case, mV"}

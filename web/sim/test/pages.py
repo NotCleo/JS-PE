@@ -254,12 +254,22 @@ def test_waves(d, url):  # with the keyboard: cursors on two edges of a bit, zoo
     return "%s with waveforms, %s without" % (slow, p.text("speed"))
 
 
+def test_switch_example(d, url):  # from one example to another while the first still writes: nothing of it is left in the terminal
+    p = Page(d, url + "?swap#swap")
+    for to, first in (("flash", "flash ID"), ("echo", "Hello from Cleo")):
+        Select(p.get("example")).select_by_value("swap")
+        p.until(lambda: "line " in p.text("term"), 60)
+        Select(p.get("example")).select_by_value(to)
+        p.until(lambda: first in p.text("term"), 60)
+        assert p.text("term").startswith(first), repr(p.text("term")[:60])
+
+
 def test_old_browser(d, url):  # no workers: a plain sentence, no empty page
     p = Page(d, url.replace("index.html", "old.html"))
     assert p.get("old").is_displayed() and "cannot run the simulator" in p.text("old") and not p.get("app").is_displayed()
 
 
-TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_waves, test_parts, test_old_browser]
+TESTS = [test_check_page, test_bench_uart, test_bench_sensor, test_bench_switch, test_editor, test_waves, test_parts, test_switch_example, test_old_browser]
 
 
 def run(name, url):  # every test in one browser -> its lines, number of failures

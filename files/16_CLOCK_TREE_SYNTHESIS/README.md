@@ -13,6 +13,6 @@
 | [ws.max.rpt](reports/36-openroad-stamidpnr-1.ws.max.rpt) | worst setup slack after CTS | here | 289 B |
 | [ws.min.rpt](reports/36-openroad-stamidpnr-1.ws.min.rpt) | worst hold slack after CTS | here | 293 B |
 | [cts.log](reports/35-openroad-cts.openroad-cts.log) | CTS log | here | 25.4 kB |
-| `top.cts.def` | layout with clock tree (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 6.1 MB |
-| `top.cts.odb` | layout with clock tree (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 15.3 MB |
-| `top.cts.v` | netlist with clock tree | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 3.2 MB |
+| `top.cts.def` | layout with clock tree (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 6.1 MB |
+| `top.cts.odb` | layout with clock tree (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 15.3 MB |
+| `top.cts.v` | netlist with clock tree | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 3.2 MB |

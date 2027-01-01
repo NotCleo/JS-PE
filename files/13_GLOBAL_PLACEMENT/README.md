@@ -9,7 +9,7 @@
 | File | What it is | Where | Size |
 |---|---|---|---|
 | [hpwl_overflow.rpt](reports/28-openroad-globalplacement.openroad-globalplacement.log) | placement log: wire length and overflow | here | 41.4 kB |
-| `top.gpl.def` | layout after global placement (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.6 MB |
-| `top.gpl.odb` | layout after global placement (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 14.4 MB |
-| `top.gpl.v` | netlist after global placement | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 2.9 MB |
+| `top.gpl.def` | layout after global placement (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 5.6 MB |
+| `top.gpl.odb` | layout after global placement (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 14.4 MB |
+| `top.gpl.v` | netlist after global placement | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 2.9 MB |
 | [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |

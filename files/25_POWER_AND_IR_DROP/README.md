@@ -15,8 +15,8 @@
 | [power_breakdown.rpt](reports/57-openroad-stapostpnr.nom_fast_1p32V_m40C.power.rpt) | power by group, fast corner | here | 1.1 kB |
 | [static_ir_drop.rpt](reports/58-openroad-irdropreport.irdrop.rpt) | static IR drop summary | here | 1.0 kB |
 | [irdropreport.log](reports/58-openroad-irdropreport.openroad-irdropreport.log) | IR drop log | here | 11.8 kB |
-| `ir_drop_heatmap.csv` | VPWR voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.5 MB |
-| `ir_drop_heatmap.csv` | VGND voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 5.5 MB |
+| `ir_drop_heatmap.csv` | VPWR voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 5.5 MB |
+| `ir_drop_heatmap.csv` | VGND voltage per node | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 5.5 MB |
 | `dynamic_ir_drop.rpt` | dynamic IR drop: not run; only static IR drop | no file |  |
 | [15_power.md](../../docs/15_power.md) | power from simulated activity ([power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059)), and the [IR drop](../../docs/15_power.md#ir-drop-verif_plan-9) | repository | 23.2 kB |
 | [power.tcl](../../scripts/power.tcl) | OpenSTA power script | repository | 984 B |

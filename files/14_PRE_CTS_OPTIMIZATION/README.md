@@ -12,9 +12,9 @@
 | [pre_cts_timing.rpt](reports/31-openroad-stamidpnr.ws.max.rpt) | worst setup slack before the repair | here | 289 B |
 | [pre_cts_timing.rpt](reports/31-openroad-stamidpnr.ws.min.rpt) | worst hold slack before the repair | here | 291 B |
 | [tns.max.rpt](reports/31-openroad-stamidpnr.tns.max.rpt) | total negative setup slack before the repair | here | 271 B |
-| `max.rpt` | setup paths before the repair | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 4.9 MB |
-| `min.rpt` | hold paths before the repair | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 2.9 MB |
+| `max.rpt` | setup paths before the repair | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 4.9 MB |
+| `min.rpt` | hold paths before the repair | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 2.9 MB |
 | [repairdesign.log](reports/32-openroad-repairdesignpostgpl.openroad-repairdesignpostgpl.log) | repair log | here | 19.4 kB |
-| `top.rsz_pre_cts.def` | layout after the repair (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 6.0 MB |
-| `top.rsz_pre_cts.odb` | layout after the repair (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52238805297/artifacts/18030197541) | 15.1 MB |
+| `top.rsz_pre_cts.def` | layout after the repair (DEF) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 6.0 MB |
+| `top.rsz_pre_cts.odb` | layout after the repair (OpenDB) | [run artifact](https://github.com/NotCleo/JS-PE/actions/runs/52278803811/artifacts/18049176748) | 15.1 MB |
 | [config.json](../../src/config.json) | clock, repair margins, die size, SRAM position, excluded cells | repository | 6.3 kB |

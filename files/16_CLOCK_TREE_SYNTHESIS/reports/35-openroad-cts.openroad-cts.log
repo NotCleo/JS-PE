@@ -35,7 +35,7 @@ Reading design constraints file at '/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-
 %OL_CREATE_REPORT resolved.sdc
 ###############################################################################
 # Created by write_sdc
-# Mon Dec 28 06:32:16 2026
+# Mon Dec 28 11:00:25 2026
 ###############################################################################
 current_design tt_um_notcleo_jspe
 ###############################################################################
@@ -278,7 +278,7 @@ set_max_fanout 10.0000 [current_design]
 [INFO CTS-0033] Balancing latency for clock clk
 [INFO CTS-0036]  inserted 6 delay buffers
 [INFO CTS-0037] Total number of delay buffers: 6
-[INFO CTS-0500] Runtime: 4.63s
+[INFO CTS-0500] Runtime: 6.22s
 [INFO] Repairing long wires on clock nets…
 [INFO RSZ-0058] Using max wire length 4688um.
 Setting global connections for newly added cells…
@@ -324,7 +324,7 @@ Iteration | Violations |    Cells |    Sites
         1 |         26 |         4 |        22
         2 |          0 |         0 |         0
 Negotiation phase 1 converged at iteration 2.
-[INFO DPL-0500] Runtime: 0.33s
+[INFO DPL-0500] Runtime: 0.39s
 Detailed Placement Analysis
 ---------------------------------
 legalizer            negotiation

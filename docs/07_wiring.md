@@ -292,7 +292,7 @@ Program [usb_ls.s](spec/programs/usb_ls.s), design note [usb_ls_design.md](spec/
 | USB low speed, host | 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector |
 | 10BASE-T Ethernet | Pmod with 1 kΩ pull-downs, a Schmitt buffer per leg, line<br>driver, comparator with hysteresis, RJ45 with magnetics;<br>designed, not built |
 
-Schematics and wiring pictures for each: [diagram gallery](https://notcleo.github.io/cleo/#parts).
+Schematics and wiring pictures for each: [website](https://notcleo.github.io/cleo/gallery/#parts).
 
 - The wiring guides show the Tiny Tapeout demo board with an RP2350 ([PCB page](https://tinytapeout.com/specs/pcb-etr/), [quick start](https://tinytapeout.com/guides/get-started-demoboard-etr/)).
 - Its three Pmod headers are INPUT (`ui_in`), BIDIR (`uio`) and OUTPUT (`uo_out`): pins 1 to 4 are bits 0 to 3, pins 7 to 10 bits 4 to 7, pins 5 and 11 GND, pins 6 and 12 3.3 V ([board layout](https://github.com/TinyTapeout/tt-demo-pcb/blob/babd08059a396bb3377964a8e3c0ede340119516/tinytapeout-demo.kicad_pcb)).

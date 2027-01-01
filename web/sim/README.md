@@ -23,7 +23,7 @@ The chip's own Verilog as WebAssembly, on a board with parts, on static pages: [
 | Decoders: UART, I2C, SPI (four modes), PS/2 (both directions), WS2812 | the Python decoders of [sw/tests](../../sw/tests/models.py), random traffic | [parts_ref.py](test/parts_ref.py), [parts.mjs](test/parts.mjs) |
 | The recording: pictures at any zoom, and the VCD read back | a list of all changes | [parts.mjs](test/parts.mjs) |
 | The editor: every library program checked, written, read back and started; programs added, stopped, swapped and removed while a UART writes; wrong programs refused | what host/jspe.py and fit.py must answer | [editor.mjs](test/editor.mjs) |
-| The examples: load, echo, temperatures, flash, keyboard, two chips, lights, reset | what the example must do | [bench.mjs](test/bench.mjs) |
+| The examples: load, echo, temperatures, flash, keyboard, two chips, lights, reset, a change from one to the next | what the example must do; after a change the terminal is empty | [bench.mjs](test/bench.mjs) |
 | The pages, with the keyboard, and its message for an old browser | Chrome and Firefox | [pages.py](test/pages.py) |
 
 - CI runs all of it ([sim.yaml](../../.github/workflows/sim.yaml)); a single different pad fails the run.

@@ -23,4 +23,4 @@ Results in these files. At gate level 3 of 3 tests pass for each protocol, with 
 
 - [iss_real_rate.txt](iss_real_rate.txt): em4100 and qi pass (220 s and 87 s).
 
-In CI, the same 15 tests pass at gate level with random power-up, as part of 193/193 in [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297); the first CI pass was [an earlier gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50439717436).
+In CI, the same 15 tests pass at gate level with random power-up, in the [gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151); the first CI pass was [an earlier gate-level run](https://github.com/NotCleo/JS-PE/actions/runs/50439717436).

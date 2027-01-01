@@ -354,7 +354,7 @@ Largest difference: 0.7 %.
 
 ## IR drop (VERIF_PLAN 9)
 
-OpenROAD's power-grid analysis (PSM) of the final layout, [gds run 52238805297](https://github.com/NotCleo/JS-PE/actions/runs/52238805297). It replaces the hand estimate of D061.
+OpenROAD's power-grid analysis (PSM) of the final layout, [gds run 52278803811](https://github.com/NotCleo/JS-PE/actions/runs/52278803811). It replaces the hand estimate of D061.
 
 | Tile fed by | VPWR | VGND | both at one cell | of 1.2 V |
 |---|---|---|---|---|
@@ -386,8 +386,8 @@ The tile has no supply pads of its own. Tiny Tapeout's multiplexer draws straps 
 
 ### Run it
 ```sh
-make gl-fetch RUN=52238805297   # the PDK of the run
-make ir-drop RUN=52238805297    # needs Docker and gh
+make gl-fetch RUN=52278803811   # the PDK of the run
+make ir-drop RUN=52278803811    # needs Docker and gh
 ```
 - [ir_drop.sh](../scripts/ir_drop.sh) fetches the files and starts OpenROAD once for each net, [ir_drop.tcl](../scripts/ir_drop.tcl) holds the three cases, [ir_table.py](../scripts/ir_table.py) makes the table.
 - CI: [irdrop.yaml](../.github/workflows/irdrop.yaml).

@@ -17,7 +17,7 @@ permissions:
   actions: read
 
 env:
-  GDS_RUN: '52238805297'
+  GDS_RUN: '52278803811'
   IMAGE: ghcr.io/librelane/librelane:3.1.0.dev8
 
 jobs:

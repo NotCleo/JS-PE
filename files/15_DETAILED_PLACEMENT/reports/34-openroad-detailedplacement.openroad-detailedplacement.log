@@ -21,7 +21,7 @@ Reading design constraints file at '/nix/store/v89gwygkmm1rrb8pn8s5nalpc3by2n3c-
 %OL_CREATE_REPORT resolved.sdc
 ###############################################################################
 # Created by write_sdc
-# Mon Dec 28 06:32:14 2026
+# Mon Dec 28 11:00:23 2026
 ###############################################################################
 current_design tt_um_notcleo_jspe
 ###############################################################################
@@ -140,7 +140,7 @@ set_max_fanout 10.0000 [current_design]
 [INFO DPL-0392] Negotiation cell height distribution (2 unique row-count(s)):
 [INFO DPL-0393]   height 1 row(s): 29195 cells
 [INFO DPL-0393]   height 51 row(s): 1 cells
-[INFO DPL-0500] Runtime: 0.20s
+[INFO DPL-0500] Runtime: 0.23s
 Detailed Placement Analysis
 ---------------------------------
 legalizer            negotiation

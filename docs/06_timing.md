@@ -14,7 +14,7 @@ Cleo is rated at 50 MHz: the slow corner keeps 2.061 ns of setup slack, and no c
 
 ## 1. Slack per corner
 
-Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, [final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297) ([all sign-off numbers](08_verification.md#4-timing-physical-and-power-sign-off)).
+Static timing analysis after place and route with extracted parasitics (OpenSTA), clock period 20 ns, [final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) ([all sign-off numbers](08_verification.md#4-timing-physical-and-power-sign-off)).
 
 <!-- slack:begin -->
 
@@ -127,7 +127,7 @@ Why not fewer than 4:
 
 ## 4. How timing was closed
 
-The clock period in the flow is 20 ns. The sign-off figures are those of [the final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52238805297):
+The clock period in the flow is 20 ns. The sign-off figures are those of [the final gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811):
 
 | Corner | Setup slack | Hold slack |
 |---|---|---|

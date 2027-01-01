@@ -21,7 +21,7 @@ python3 diagrams/gen/check.py
 | `python3 diagrams/gen/check.py --regen` | also draws the set into a temporary folder and compares it with the committed files | as `run.py` |
 | `python3 diagrams/gen/check.py --templates` | runs every script of [diagrams/template/](../template/README.md) | the Python packages, Inter or DejaVu Sans |
 | `python3 diagrams/gen/spice.py` | runs every circuit in ngspice and compares it with the calculation; `--write` writes the files and plots again | ngspice, or its path in `NGSPICE` |
-| `python3 diagrams/gen/package.py` | writes PNG copies for the gallery to `build/png/`, after `run.py` | `rsvg-convert`, or its path in `RSVG` |
+| `python3 diagrams/gen/package.py` | writes PNG copies for the website to `build/png/`, after `run.py` | `rsvg-convert`, or its path in `RSVG` |
 
 ## Files
 

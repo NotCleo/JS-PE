@@ -214,7 +214,7 @@ Timing criteria (D040). BIT = nominal bit time in clk (50 MHz / baud, not rounde
 - FIFO area lever (Phase 8, only if the hardened design needs area, D075): write at entry 0, shift up on push, head picked by a one-hot AND-OR from `v` (−2.1k µm² over the eight FIFOs, D072). Rejected for now because `rdata` would no longer come straight from flops (ARCH 2.4, P5); adopting it needs the spec change and the P5 timing rechecked first.
 - IR drop (D637, replaces the hand estimate of D061): OpenROAD's power-grid analysis (PSM) on the final layout, typical corner, with the ideal sources where the Tiny Tapeout multiplexer feeds the tile (TopMetal1 straps).
   - Two more cases bound it: every stripe node ideal, which must return the flow's own figures within 1 %, and each stripe fed at one die edge. Pass: worst drop ≤ 5 % of VDD (60 mV) per net in every case. The write-up names the feed points and what is left out.
-  - Status (2026-12-30, docs/15_power.md, run 52238805297): pass, 0.805 mV at the straps, 5.909 mV from one edge.
+  - Status (2026-12-30, docs/15_power.md, run 52278803811): pass, 0.805 mV at the straps, 5.909 mV from one edge.
 
 ## 10. Coverage
 

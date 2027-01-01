@@ -642,7 +642,7 @@ Every design choice, with its date, its reason and the option that was rejected.
   - Metal4 grid pitch 67.66 / offset 17.39 / spacing 3.52 so the 4 stripe pairs crossing the macro sit inside its supply columns (pdngen draws straps through macros uncut; the 50 µm template grid and the 44.96 grid of the published 512x32 method put a stripe on the macro's irregular middle band = on OBS metal),
   - Magic DRC off + `ERROR_ON_ILLEGAL_OVERLAPS` 0 (LEF OBS bar at the VDD!/VDDARRAY! break, no metal in the GDS) with KLayout DRC on
 - Rejected: a LibreLane plug-in step that moves stripes onto columns (needs a local hardening + custom_gds action, not the stock action); pitch 44.96/50 with stripes over OBS; 11.24 pitch (stripes over the band too); copying the macro views into the repo (binary files; first try the PDK path)
-- Reason: method from kdp1965/ihp-um-janestreet-prism (walkthrough + config, Apache-2.0), adapted to the 512x16 column map (LEF: arrays at 4.26+11.24k and 151.05+11.24k, band 92–148 µm irregular); feasible uniform pitches were searched exhaustively (67.43–67.90, 78.67–79.37, 89.89–91.30)
+- Reason: method from Ken Pettit's walkthrough of the IHP SRAM macro (Apache-2.0), adapted to the 512x16 column map (LEF: arrays at 4.26+11.24k and 151.05+11.24k, band 92–148 µm irregular); feasible uniform pitches were searched exhaustively (67.43–67.90, 78.67–79.37, 89.89–91.30)
 - Cost: 45.3k µm² macro; std-cell stripe pitch 67.66 instead of 50 (more Metal1 rail length per stripe); risks for Phase 5: the action's PDK must contain sg13cmos5l_sram gds/cdl, LVS of the macro, IR drop
 - Affects: all
 
@@ -664,7 +664,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 - PSM (LibreLane 3.1.0.dev4) runs its connectivity BFS from one node on the top layer and treats each macro pin polygon as its own node, so a supply column of the SRAM that no stripe touches is an island; starting there fails the whole net.
 - Fix: src/pdn_cfg.tcl adds one full-height Metal4 strap (`add_pdn_stripe -number_of_straps 1 -nets`) on every Metal4 supply column of each BLOCK instance not already on the base grid, read from the macro's pins and placement (no hard-coded coordinates): 32 straps, all 20 VDD!/VDDARRAY! and 20 VSS! columns covered, min Metal4 gap 3.05 µm (checked with OpenROAD on the run's pre-PDN DEF).
 - Supersedes the "4 pairs" part of D058
-- Rejected: `ERROR_ON_PDN_VIOLATIONS` 0 + `RUN_IRDROP_REPORT` 0 with LVS as the only verdict (as the PRISM entry does; loses IR drop and grid checking for the whole tile); straps only over the macro (they would be islands too)
+- Rejected: `ERROR_ON_PDN_VIOLATIONS` 0 + `RUN_IRDROP_REPORT` 0 with LVS as the only verdict (loses IR drop and grid checking for the whole tile); straps only over the macro (they would be islands too)
 - Reason: the macro is fed on every column (the published "all columns" mode, which also had the lowest IR drop) and both checks stay on
 - Cost: 40 Metal4 straps through the 240 µm-wide column of the die above the macro (routing capacity there)
 - Affects: all
@@ -4446,7 +4446,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 2026-12-25
 
 - Hardcaml copy proven equal to `src/` (PR #118): scripts/hardcaml_equiv.sh compares all 19 modules in both memory builds with Yosys and ABC, registers paired one to one, induction plus a miter from zero; 57 of 57 planted errors found; three system tests pass on the generated top (hardcaml run 51658051646).
-- The SRAM macro is a black box, and the silicon is still built from `src/`.
+- The SRAM macro is a black box, and the layout is still built from `src/`.
 - Every text that said "not simulated, not checked for equivalence" now states this.
 - Rejected: only a bounded check (no claim beyond its depth); running every system test on the copy (the proof covers all inputs)
 
@@ -4495,7 +4495,7 @@ Every design choice, with its date, its reason and the option that was rejected.
 
 - README rewritten as the entry page: what the chip does, its three strongest points with conditions and what is untested, protocols, verification and LLM use in short bullets; then team and submission table, contents, links, file tree, power / timing / area, deliverables, reproduce.
 - Detail stays in the pages of D580; the paragraph on what was designed in moved to PROTOCOLS 8, the brief to WRITEUP, the glossary to ARCHITECTURE 15.
-- The judged version is named as tag submission-v2, the date is a placeholder until the form is sent. doc_lint: README count patterns follow the new text, the submission table may show the commit of a tag. fresh_clone_check.sh runs every sh block of the README.
+- The judged version is named as tag submission-v2, its date was open until the release of 28 December 2026. doc_lint: README count patterns follow the new text, the submission table may show the commit of a tag. fresh_clone_check.sh runs every sh block of the README.
 - Rejected: keeping the method and design-choice tables in the README (they are in VERIFICATION 2 and ARCHITECTURE 11)
 
 ### D582
@@ -5336,3 +5336,18 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Reason: a reader can try the chip without installing anything
 - Cost: no chip change; Docker to build the page; one CI workflow
 - Affects: D643, D652
+
+### D657
+
+2027-01-01
+
+- The final layout has one run: gds run 52278803811, on the tag `submission-v2`. The run one commit earlier (52238805297) is named only in the log pages, as part of the sign-off set. The netlist, the timing, the area and the power of both are the same; the copied reports in files/ are now all from the tag's run.
+- The weekly `full` workflow tests the netlist of that run with every system test of main, so RTL and gate level have the same list of tests. Two of its jobs, real-rate and long-echo, had never run in CI and failed on the missing environment; the import order of sw/tests/hotswap.py stopped plain `make test`. Both are mended.
+- The gds badge is a fixed link to that run. GitHub's own badge showed the last push that touched the layout, 19 December.
+- Interoperability has one run as well, 53067001058 on main: OpenOCD, Linux USB, Linux ARP and `ping`.
+- Diagrams are counted one way: the 69 with a number. Schematics, wiring guides, instruction formats and layout pictures are named beside them and not counted in.
+- Links from the protocol table into test files had drifted from their test; 26 were moved back.
+- Simulator: a change of the example empties the terminal and the bytes that the host still held.
+- Rejected: two rows with two counts and an explanation (a reader has to work out the difference)
+- Cost: no chip change
+- Affects: D624, D627, D653, D656
