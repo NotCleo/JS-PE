@@ -53,7 +53,8 @@ def main(argv):
         k = re.search(r"\.CONST_WIDTH\((\d+)\),\s*\.CONST_VAL\(([^)]*)\)", open(c).read()) if os.path.exists(c) else None
         if k:
             return "  m_const #(.W(%s), .V(%s)) %s" % (k[1], k[2], m[2])
-        return "  m_%s %s" % (re.sub(r"_[ab]$", "", m[2]), m[2])
+        k = re.search(r"\.C_DATA_DEPTH\((\d+)\)", open(c).read()) if os.path.exists(c) else None
+        return "  m_%s %s%s" % (re.sub(r"_[ab]$", "", m[2]), "#(.DEPTH(%s)) " % k[1] if k else "", m[2])
     s = re.sub(r"^  (cleo_nexys_\w+) (\w+)$", cell, s, flags=re.M)
     with open(OUT, "w") as f:
         f.write("// Written by fpga/sim/bd_netlist.py from Vivado's netlist %s\n"

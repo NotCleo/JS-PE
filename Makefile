@@ -165,18 +165,20 @@ equiv: ## sequential equivalence of src/ against REF=<tag>
 
 # FPGA prototype (fpga/README.md)
 FPGA_SRC = $(filter-out src/RM_IHPSG13%,$(addprefix src/,$(shell sed -n 's/^ *- "\([A-Za-z0-9_]*\.v\)".*/\1/p' info.yaml)))
+FPGA_VER = VERILATOR=$(firstword $(wildcard $(OSS)/verilator) verilator)
 fpga-check: ## FPGA prototype: pins, player ROMs, lint, proof of the memory stand-in
 	@mkdir -p build/fpga; python3 fpga/tools/check_pins.py && python3 fpga/tools/gen_rom.py build/fpga/rom
+	@python3 fpga/sim/test_same.py
 	@python3 fpga/sim/bd_netlist.py --check
-	@verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-TIMESCALEMOD --timing -Isrc --top-module cleo_nexys \
+	@verilator --lint-only -Wall -Wno-DECLFILENAME -Wno-PINCONNECTEMPTY -Wno-TIMESCALEMOD -DLINT_ONLY --timing -Isrc --top-module cleo_nexys \
 	  fpga/lint.vlt fpga/rtl/*.v fpga/sim/xilinx_prims.v fpga/sim/ip_models.v fpga/sim/bd_netlist.v $(FPGA_SRC) && echo "lint done"
 	@PATH=$(OSS):$$PATH python3 fpga/formal/run.py build/fpga/formal
 
 fpga-sim: ## FPGA prototype: every demo on the block design, J at a time (CASES=<names>, FPGA_SHARD=k/n)
-	@python3 fpga/sim/run.py build/fpga/sim -j $(or $(J),4) $(if $(FPGA_SHARD),--shard $(FPGA_SHARD)) $(CASES)
+	@$(FPGA_VER) python3 fpga/sim/run.py build/fpga/sim -j $(or $(J),4) $(if $(FPGA_SHARD),--shard $(FPGA_SHARD)) $(CASES)
 
 fpga-tools: ## FPGA prototype: tests of the scripts, on a capture of case d1
-	@python3 fpga/sim/run.py build/fpga/tools d1 && python3 fpga/sim/test_tools.py build/fpga/tools/res/d1/b.hex
+	@$(FPGA_VER) python3 fpga/sim/run.py build/fpga/tools d1 && python3 fpga/sim/test_tools.py build/fpga/tools/res/d1/b.hex
 
 VIVADO ?= vivado
 fpga-build: ## FPGA prototype: Vivado 2023.2 project, bitstream and release files (ID=<7 hex digits>), in build/fpga/cleo_nexys

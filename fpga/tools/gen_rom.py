@@ -10,10 +10,6 @@ import demos                                                     # noqa: E402
 D = demos.DEMOS
 
 
-def FRAME():
-    return demos.FRAME
-
-
 def safe(p, role):
     p.ctl(9, 0)
     p.ctl(2, 0)
@@ -32,18 +28,6 @@ def vectors(p):
     p.org(32)
     for d in range(16):
         p.jmp("demo%d" % d if d in D else "fail")
-
-
-def wait(p, cond, imm, ms, late):
-    # until the condition holds, at most ms; then on to `late`
-    loop, ok = p.new("w"), p.new("ok")
-    p.setr(0, ms)
-    p.at(loop)
-    p.jmp(ok, cond, imm)
-    p.ms(1)
-    p.again(loop, 0)
-    p.jmp(late)
-    p.at(ok)
 
 
 def fail_text(p):
@@ -69,7 +53,9 @@ def main_a(p):
     p.at("boot")                                                 # after power-on, CPU RESET or a lost link: the self-test
     p.ctl(14, 0x20)
     p.ctl(10, 0)
-    p.jmp("wait")
+    p.at("hold")                                                 # the first time the script arms its recorders before
+    p.jmp("wait", FLAG, GO)
+    p.jmp("hold", NOFLAG, CHANGED)
     p.at("select")                                               # BTNC or the script: demo number from the switches
     p.ctl(14, 0x00)
     p.ctl(10, 0)
@@ -98,7 +84,7 @@ def main_a(p):
 
     p.at("start")
     safe(p, "a")
-    p.us(FRAME())                                                # B sees "safe" in between
+    p.us(demos.FRAME)                                            # B sees "safe" in between
     p.ctl(6)
     p.puts("\r\n[D")
     p.hex(8)
@@ -112,10 +98,10 @@ def main_a(p):
         p.at(no)
     p.puts("\r\n")
     p.ctl(5, READY)
-    wait(p, FLAG, FOLLOWS, 200, "deaf")
-    wait(p, PEER_IS, READY, 200, "deaf")
+    p.until(FLAG, FOLLOWS, 200, "deaf")
+    p.until(PEER_IS, READY, 200, "deaf")
     p.ctl(5, RUN)
-    wait(p, PEER_IS, RUN, 200, "deaf")
+    p.until(PEER_IS, RUN, 200, "deaf")
     p.ctl(9, 1)
     p.op(JTAB)
     p.at("deaf")
@@ -141,13 +127,13 @@ def main_a(p):
         p.at(yes)
         p.ctl(5, s)
         p.at(no)
-    wait(p, PEER_GE, DONE_PASS, 1000, "deaf")
-    p.us(700)                                                    # both ILAs fill their 32768 samples and stop
+    p.until(PEER_GE, DONE_PASS, 1000, "deaf")
+    p.us(1400)                                                   # both ILAs fill their 65536 samples and stop
     p.jmp("pfail", PEER_IS, DONE_FAIL)
     p.jmp("pskip", PEER_IS, DONE_SKIP)
     p.jmp("verdict")
     p.at("pfail")
-    p.us(FRAME())
+    p.us(demos.FRAME)
     p.puts("  Cleo B's side: CHECK FAILED at ")
     p.hex(7)
     p.puts("\r\n")
@@ -216,6 +202,7 @@ def main_a(p):
     p.ctl(14, 0x10)
     p.jmp("sum1")
     p.at("sum2")
+    p.puts("[D15] end\r\n")
     p.ctl(10, 0)
     p.jmp("idle")
 
@@ -334,6 +321,4 @@ def main(out):
 
 
 if __name__ == "__main__":
-    if "--sim" in sys.argv:                                      # the simulation's host link is 8 times faster
-        demos.FRAME = 130
     main(sys.argv[1])

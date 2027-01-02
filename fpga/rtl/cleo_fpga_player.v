@@ -11,8 +11,7 @@ module cleo_fpga_player #(
     parameter ROM_FILE = "rom_a.hex",
     parameter ROM_AW   = 14,
     parameter MS_US    = 1000,          // us per "ms" (shorter in simulation only)
-    parameter BUILD_ID = 0,
-    parameter SIM      = 0
+    parameter BUILD_ID = 0
 ) (
     input  wire        clk,
     input  wire        rst_n,
@@ -53,6 +52,7 @@ module cleo_fpga_player #(
     input  wire        btn,             // start or repeat, one clock
     input  wire        remote,          // the script runs the board: no demo waits for a person
     input  wire        freq_ok,
+    input  wire        aux_ok,          // A: the first self-test may start; B: the Ethernet PHY is out of its reset
     output reg  [3:0]  demo,
     output reg  [2:0]  state,
     output reg         joy_go,          // B: the Joybus console asks 0 identify, 1 state
@@ -128,7 +128,7 @@ module cleo_fpga_player #(
   wire run_eq = p_run == run;
   wire p_safe = p_state == ST_SAFE;     // the other host stopped, or was reset
   wire chg    = ROLE_B ? ~run_eq : restart;
-  wire [15:0] flags = {q_avail[5], 1'b0, q_avail[4], q_avail[3:0], SIM != 0, uf1, uf0, all, freq_ok, chg, run_eq, p_up,
+  wire [15:0] flags = {q_avail[5], 1'b0, q_avail[4], q_avail[3:0], aux_ok, uf1, uf0, all, freq_ok, chg, run_eq, p_up,
                        tmo};
   wire abort = trapen & (chg | ~p_up | p_safe);
 

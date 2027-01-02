@@ -43,7 +43,7 @@ source /tools/Xilinx/Vivado/2023.2/settings64.sh
 vivado -mode batch -nojournal -source run.tcl
 ```
 
-- No window, no display, nothing to type. Expect 5 to 15 minutes; nobody has timed it on a board yet.
+- No window, no display, nothing to type. We expect 3 to 5 minutes; this version has not been timed on a board yet.
 - If the connection may drop, type `tmux` first. After a drop, `tmux attach` brings the screen back.
 
 ### 1.3 What you see
@@ -56,33 +56,46 @@ CLEO: JTAG cables on this machine:
     210276XXXXXX  xc7a200t
 CLEO: using 210276XXXXXX, xc7a200t_0
 CLEO: programming the FPGA, about 10 seconds
-CLEO: build 00XXXXXX; the self-test runs by itself after programming
-CLEO: demo 0 of 11
+CLEO: build 00XXXXXX; first run: the self-test that starts by itself after programming
   [D00] self-test: wires, clocks, parts
   UART A to B   A to B ok  B to A ok
   ...
   [D00] PASS
-CLEO: demo 1 of 11
+CLEO: demo 0 of 12
   ...
+CLEO: all demos in a row (D15), 1 of 3
+  ...
+CLEO: soak: D3 for 60 seconds; what it says goes only into console.txt
 ```
 
-At the end comes one table. This is what we expect:
+| Run | What | Recorded |
+|---|---|---|
+| `first` | the self-test that starts by itself after programming | yes |
+| `single` | every demo on its own, and the middle of the tone of D8 once more | yes |
+| `D15 1` to `D15 3` | all demos in a row, three times | no |
+| `soak` | D3, the hot swap, again and again for 60 seconds | the first round that fails |
+
+At the end comes one table with every run. This is what we expect:
 
 ```text
-  Demo Name            Result   Files  Why
-  D0   self-test       PASS     6      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+  Run     Demo Name            Result   Files  Why
+  first   D0   self-test       PASS     4      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
   ...
-  D4   display, SPI    PASS     6      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
+  single  D4   display, SPI    PASS     4      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
   ...
-  D8   audio, I2S      PASS     6      the codec took and gave back all 20 settings and kept sending during 5 s of tone; not heard: remote run
-  D9   PS/2 keyboard   SKIP     6      no keyboard answers: nothing is plugged in
+  single  D8   audio, I2S      PASS     4      the codec took and gave back all 20 settings and kept sending during 0.4 s of tone; not heard: remote run
+  single  D9   PS/2 keyboard   SKIP     4      Cleo B: the converter of the board took the command, no keyboard answers: skipped
   ...
-  D11  microSD         SKIP     6      no card answers: nothing is plugged in
+  single  D11  microSD         SKIP     4      Cleo B: no card answers: skipped
+  ...
+  soak    D3   hot swap        PASS     0      ... rounds in 60 s, 0 failed
 
+CLEO: build ID read from the FPGA: 00XXXXXX
+CLEO: SHA-256 of cleo.bit: ...
 CLEO: the file to send back: .../cleo-nexys-remote/results.zip (... MB)
 ```
 
-`FAIL` is a result too. Send the file, do not repeat until it passes.
+`FAIL` is a result too. Send the file, do not repeat until it passes. Please also write whether a USB keyboard was plugged into the board.
 
 ### 1.4 Send back
 
@@ -98,9 +111,10 @@ scp <user>@<machine>:cleo-nexys-remote/results.zip .
 
 | In `results/` | What |
 |---|---|
-| `results.txt` | the table |
+| `results.txt` | the table, the build ID and the checksum of `cleo.bit` |
 | `console.txt` | all that the demos said |
-| `demoNN_a.*`, `demoNN_b.*` | what Cleo A and Cleo B did in demo NN: `.csv`, `.vcd`, and `.ila` for Vivado |
+| `demoNN_a.*`, `demoNN_b.*` | what Cleo A and Cleo B did in demo NN: `.csv` and `.vcd` |
+| `first_demo00_*`, `demo08_mid_b.*` | the first self-test; the middle of the tone |
 | `vivado.log` | Vivado's messages |
 
 ### 1.5 If it stops
@@ -169,16 +183,17 @@ If you can, film the board and the screen while it runs, and send the video as a
 | D5 all engines | `8 rounds`, four protocols at the same time in one Cleo |
 | D6 I2C registers | the real audio chip at `3B`, then `25.0 C` and `26.5 C` from Cleo A as a sensor |
 | D7 I2C faults | five faults and how the reader gets out of each |
-| D8 audio | `took all 20 settings`. In the headphones 5 seconds of a 1 kHz tone (black socket, not the green one) |
+| D8 audio | `took all 20 settings`. In the headphones a short 1 kHz tone (black socket, not the green one) |
 | D9 keyboard | `keyboard ID AB 83`; `SKIP` without a keyboard |
 | D10 MDIO | `ID 001C C915` from the real Ethernet chip |
 | D11 microSD | `CRC-16 good`; `SKIP` without a card |
+| D12 long hot swap | as D3, then 1000 words of text while I2C and Joybus go on |
 
 **Lights:** LD7 pass, LD6 fail, both skip, LD5 running, LD4 clocks good, LD3 to LD0 the demo number in binary.
 
 ### 2.5 Play with it
 
-- **By hand:** set SW3 to SW0 to the demo number in binary (SW3 is the 8) and press the middle button **BTNC**. 1111 runs all. CPU RESET starts again with the self-test. While the script runs, switches and BTNC are ignored.
+- **By hand:** set SW3 to SW0 to the demo number in binary (SW3 is the 8) and press the middle button **BTNC**. 1111 runs all. CPU RESET starts again with the self-test. Without the script the first self-test starts 15 seconds after programming, or at once with BTNC. While the script runs, switches and BTNC are ignored.
 - **From the Tcl Console**, after the script has run:
 
 ```tcl

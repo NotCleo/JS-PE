@@ -606,7 +606,7 @@ task_fpga() {
   step "every pin, the ROMs, lint, and the memory stand-in proven" "make fpga-check"
   step "the scripts at the board, against a stand-in for Vivado" "make fpga-tools"
   long "every case PASS: both Cleos agree, and the simulator gives the same pads" "make fpga-sim J=$J"
-  say "The board itself: fpga/steps.md. Nothing here has run on hardware yet."
+  say "The board itself: fpga/steps.md."
 }
 
 task_fpga_build() {
@@ -626,7 +626,7 @@ task_fpga_board() {  # fpga/vivado/run.tcl, or with check: the replay of capture
     record)
       [ -n "$DRY" ] || have "${VIVADO:-vivado}" || not_run "no Vivado on the path"
       [ -n "$DRY" ] || [ -f build/fpga/release/cleo-nexys-remote.zip ] || not_run "no build/fpga/release/cleo-nexys-remote.zip: ./cleo.sh fpga-build, or download it (fpga/steps.md)"
-      long "a table of results, and results.zip with two recordings per demo" "cd build/fpga/release && unzip -oq cleo-nexys-remote.zip && cd cleo-nexys-remote && ${VIVADO:-vivado} -mode batch -nojournal -source run.tcl" ;;
+      long "a table of results, and results.zip with the recordings" "cd build/fpga/release && unzip -oq cleo-nexys-remote.zip && cd cleo-nexys-remote && ${VIVADO:-vivado} -mode batch -nojournal -source run.tcl" ;;
     *) not_run "say which step: ./cleo.sh fpga-board record, or check <captures>; fpga/steps.md has every step" ;;
   esac
 }

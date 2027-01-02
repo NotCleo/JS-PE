@@ -61,14 +61,14 @@ module m_codec (inout wire scl, inout wire sda, input wire mclk, input wire bclk
   reg [15:0] w, tx;
   reg        ws_d;
   integer    k = 99, frames = 0;
-  reg signed [15:0] smp [0:8191];
+  reg signed [15:0] smp [0:32767];
   reg [15:0] ramp = 16'h0100;
   always @(posedge bclk) begin
     if (k < 16) begin
       w = {w[14:0], dac};
       k = k + 1;
       if (k == 16 && !ws_d) begin
-        if (frames < 8192) smp[frames] = w;
+        if (frames < 32768) smp[frames] = w;
         frames = frames + 1;
       end
     end
@@ -145,8 +145,18 @@ module m_oled (input wire sclk, input wire sdin, input wire dc, input wire res_n
   endtask
 endmodule
 
-// clause 22 PHY at address 1, RTL8211E identifiers; drives 100 ns after MDC rises
+// clause 22 PHY at address 1, RTL8211E identifiers; drives 100 ns after MDC rises. As in its datasheet it wants 10 ms of
+// reset and answers 30 ms later; `deaf`: so many more reads stay without an answer
 module m_phy (input wire mdc, inout wire mdio, input wire rst_n);
+  integer  deaf = 0;
+  realtime low = 0, high = 0;
+  reg      up = 1'b0;
+  always @(negedge rst_n) begin low = $realtime; up = 1'b0; end
+  always @(posedge rst_n) begin
+    high = $realtime;
+    up   = 1'b1;
+    if (high - low < 10.0e6) $display("BAD: PHY reset of %0t", high - low);
+  end
   reg        en = 1'b0, d = 1'b1;
   reg [31:0] sh = 32'd0;
   reg [15:0] v;
@@ -170,19 +180,25 @@ module m_phy (input wire mdc, inout wire mdio, input wire rst_n);
       v  = sh[4:0] == 5'd2 ? 16'h001C : sh[4:0] == 5'd3 ? 16'hC915 : 16'h0000;
       en = 1'b0;
     end
-    if (n == 15 && sh[13:11] == 3'b110 && sh[10:6] == 5'd1) begin en = 1'b1; d = 1'b0; end
+    if (n == 15 && sh[13:11] == 3'b110 && sh[10:6] == 5'd1) begin
+      if (!up || $realtime - high < 30.0e6) $display("BAD: PHY read %0t after its reset", $realtime - high);
+      else if (deaf > 0) deaf = deaf - 1;
+      else begin en = 1'b1; d = 1'b0; end
+    end
     if (en && n >= 16) d = v[31 - n];
     if (n == 32) begin en = 1'b0; n = -1; ones = 0; end
   end
 endmodule
 
-// keyboard behind the USB-HID controller: answers commands, then types "CLEO" and Esc
-module m_kbd (inout wire ck, inout wire dt, input wire present);
+// the USB-HID controller of the board and a keyboard behind it. The controller takes every command, with or without a
+// keyboard, as on the board; only a keyboard answers, then types "CLEO" and Esc. kind: 0 keyboard, 1 a mouse, 2 a keyboard
+// that forgets its ID, 3 one that answers wrongly
+module m_kbd (inout wire ck, inout wire dt, input wire hid, input wire present, input wire [1:0] kind);
   reg c = 1'b0, d = 1'b0;               // 1 = pull low
   assign ck = c ? 1'b0 : 1'bz;
   assign dt = d ? 1'b0 : 1'bz;
   wire cl = ck !== 1'b0, dl = dt !== 1'b0;
-  localparam H = 4000;                  // half a clock; faster than a keyboard's 30-50 us, for the simulation
+  localparam H = 30500;                 // half a clock, as measured on the board
   reg [7:0] cmd;
   integer i, idle;
   task send(input [7:0] b);
@@ -216,14 +232,15 @@ module m_kbd (inout wire ck, inout wire dt, input wire present);
     end
   endtask
   always begin
-    wait (present && !cl);
+    wait (hid && !cl);
     wait (cl);
     #100;
     if (!dl) begin
       recv;
       #(4 * H);
-      send(8'hFA);
-      if (cmd == 8'hF2) begin
+      if (present) send(kind == 2'd3 ? 8'hFE : 8'hFA);
+      if (present && kind == 2'd1) send(8'h00);
+      if (present && kind == 2'd0 && cmd == 8'hF2) begin
         send(8'hAB);
         send(8'h83);
         #200000;

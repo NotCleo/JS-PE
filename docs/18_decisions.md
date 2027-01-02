@@ -5382,3 +5382,19 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Rejected: a copy of the frozen checksums in the repository, so that the ZIP can be compared too (a second source beside the tag)
 - Cost: no chip change; one more CI job of about 5 minutes
 - Affects: D445, D652
+
+### D660
+
+2027-01-02
+
+- The simulation of the FPGA prototype runs the ROMs, texts, counts and host times of the board. Shorter texts for the simulation hid that nobody emptied a host's queue during a long text. [test_same.py](../fpga/sim/test_same.py) fails when the two differ.
+- It uses Verilator: with the real times Icarus Verilog would need hours.
+- D3 empties the queue of engine 1 while it talks, and checks the events it takes out. Its last text has 16 words, so that one recording holds the demo from its first step to its end. D12 is the same demo with 1000 words.
+- D9 fails only on a wrong answer. The board's converter acknowledges a command also when no keyboard answers, so silence after that is SKIP.
+- The Ethernet chip is read 40 ms after its reset ends (its datasheet asks for 30 ms), with up to 5 tries before the last, checked one.
+- The first self-test waits up to 15 s for the script, so that it is recorded too.
+- Cleo B's recorder holds 65 536 samples, twice as many as A's: the parts of the board are on its side. A start time in the control register records the middle of D8's tone, now 0.4 s long.
+- `run.tcl` runs all demos once with recordings, D15 three times and D3 for 60 s, lists every run, and keeps no .ila files: they repeat the CSV and hold paths of the machine.
+- Rejected: a flag that shortens texts in the simulation (the cause of the miss); a deeper recorder for both Cleos (block RAM for samples A does not need)
+- Cost: no chip change; more block RAM in the FPGA
+- Affects: D658

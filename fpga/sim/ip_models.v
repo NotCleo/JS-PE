@@ -27,12 +27,12 @@ module m_wiz #(
       .CLKOUT4(), .CLKOUT5(), .CLKOUT6(), .LOCKED(locked));
 endmodule
 
-// ILA with capture control: armed by the testbench, starts at trig, stores while valid, full after 32768 samples
-module m_ila (
+// ILA with capture control: armed by the testbench, starts at trig, stores while valid, full after DEPTH samples
+module m_ila #(parameter DEPTH = 32768) (
     input wire clk, input wire [31:0] probe0, input wire [3:0] probe1, input wire [2:0] probe2, input wire probe3,
     input wire probe4, input wire [7:0] probe5, input wire [7:0] probe6, input wire [7:0] probe7, input wire [7:0] probe8,
     input wire [7:0] probe9, input wire probe10, input wire probe11);
-  reg [82:0] m [0:32767];
+  reg [82:0] m [0:DEPTH-1];
   reg        armed = 1'b0, on = 1'b0;
   integer    n = 0, k, f;
   wire       busy = armed | on;
@@ -42,10 +42,10 @@ module m_ila (
       on    = 1'b1;
       n     = 0;
     end
-    if (on && probe10 && n < 32768) begin
+    if (on && probe10 && n < DEPTH) begin
       m[n] = {probe2, probe0, probe1, 2'b00, probe3, probe4, probe9, probe8, probe7, probe6, probe5};
       n    = n + 1;
-      if (n == 32768) on = 1'b0;
+      if (n == DEPTH) on = 1'b0;
     end
   end
   task arm;
@@ -55,11 +55,16 @@ module m_ila (
       armed = 1'b1;
     end
   endtask
-  // one hex word per sample, without the samples that only fill the buffer: {clock, demo, 0, 0, fill, rst_n, oe, out, uo, uio_in, ui_in}
+  // one hex word per sample, the first, the demo, and one of those that only fill the buffer: {clock, demo, 0, 0, fill, rst_n, oe, out, uo, uio_in, ui_in}
+  reg fill;
   task save(input [8*200-1:0] name);
     begin
       f = $fopen(name, "w");
-      for (k = 0; k < n; k = k + 1) if (!m[k][41]) $fdisplay(f, "%h", m[k][79:0]);
+      fill = 1'b1;                      // those at the start belong to the time before the demo
+      for (k = 0; k < n; k = k + 1) begin
+        if (k == 0 || !m[k][41] || !fill) $fdisplay(f, "%h", m[k][79:0]);
+        fill = m[k][41];
+      end
       $fclose(f);
     end
   endtask

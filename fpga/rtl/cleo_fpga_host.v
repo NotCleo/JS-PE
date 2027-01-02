@@ -11,7 +11,6 @@ module cleo_fpga_host #(
     parameter ROM_FILE = "rom_a.mem",
     parameter ROM_AW   = 14,
     parameter BUILD_ID = 0,
-    parameter SIM      = 0,
     parameter MS_US    = 1000,
     parameter PEER_BIT = 128,
     parameter PEER_WD  = 250000
@@ -44,6 +43,8 @@ module cleo_fpga_host #(
     input  wire [3:0]  sel,             // steady before start_t changes
     input  wire        start_t,         // every change starts a demo
     input  wire        remote,          // no demo waits for a person
+    input  wire        aux_ok,          // A: the first self-test may start; B: the Ethernet PHY is out of its reset
+    input  wire [7:0]  win,             // where the recording begins, steady during a demo
     input  wire [7:0]  key_d,           // steady before key_t changes
     input  wire        key_t,
     output wire [7:0]  con_d,
@@ -69,14 +70,14 @@ module cleo_fpga_host #(
     output wire        rec_trig
 );
   // ---------------- synchronisers
-  localparam NS = 10 + 8 + 1 + 1 + 3;
+  localparam NS = 10 + 8 + 1 + 1 + 3 + 1 + 8;
   (* ASYNC_REG = "TRUE" *) reg [NS-1:0] s1, s2;
   always @(posedge clk)
     if (!rst_n) begin
-      s1 <= {3'd0, 20'hFFFFF};
-      s2 <= {3'd0, 20'hFFFFF};
+      s1 <= {12'd0, 20'hFFFFF};
+      s2 <= {12'd0, 20'hFFFFF};
     end else begin
-      s1 <= {remote, key_t, start_t, peer_in, dev_ui6, dev_uio, w_in};
+      s1 <= {win, aux_ok, remote, key_t, start_t, peer_in, dev_ui6, dev_uio, w_in};
       s2 <= s1;
     end
   // open-drain lines rise slowly and an FPGA input has no hysteresis: a level counts after 5 equal samples (100 ns)
@@ -199,14 +200,14 @@ module cleo_fpga_host #(
       .rd_len(rd_len), .discard(discard), .key_d(ROLE_B ? joy_d : key), .key_v(ROLE_B ? joy_v : key_v), .sel(q_sel),
       .pop(q_pop), .item(q_item), .avail(q_avail), .err(q_err), .err_code(err_code));
   cleo_fpga_player #(
-      .ROLE_B(ROLE_B), .ROM_FILE(ROM_FILE), .ROM_AW(ROM_AW), .MS_US(MS_US), .BUILD_ID(BUILD_ID), .SIM(SIM)
+      .ROLE_B(ROLE_B), .ROM_FILE(ROM_FILE), .ROM_AW(ROM_AW), .MS_US(MS_US), .BUILD_ID(BUILD_ID)
   ) u_play (
       .clk(clk), .rst_n(rst_n), .tx_d(tx_d), .tx_go(tx_go), .tx_busy(tx_busy), .h_rdy(c_uo_out[5]),
       .chip_rst_n(c_rst_n), .sel48(sel48), .route(route), .rec_start(rec_start), .q_flush(q_flush), .q_sel(q_sel),
       .q_pop(q_pop), .q_item(q_item), .q_avail(q_avail), .q_err(q_err), .q_err_code(err_code), .rd_len(rd_len),
       .discard(discard), .c_d(con_d), .c_wr(con_wr), .c_full(con_full), .o_wr(disp_wr), .o_pos(disp_pos),
       .o_own(disp_own), .p_tx(p_tx), .p_rx(p_rx), .p_up(link_up), .wires(w_s), .wire_low(wire_low), .sw(sel),
-      .btn(start_p), .remote(s2[22]), .freq_ok(freq_ok), .demo(demo), .state(state),
+      .btn(start_p), .remote(s2[22]), .freq_ok(freq_ok), .aux_ok(s2[23]), .demo(demo), .state(state),
       .joy_go(joy_go), .joy_cmd(joy_cmd), .res(res), .run(run));
   cleo_fpga_peer #(.BIT50(PEER_BIT), .BIT48(PEER_BIT * 24 / 25), .WD(PEER_WD)) u_peer (
       .clk(clk), .rst_n(rst_n), .sel48(sel48), .tx(p_tx), .line_low(peer_low), .line_i(peer_s), .rx(p_rx),
@@ -214,7 +215,7 @@ module cleo_fpga_host #(
   assign peer_out = ~peer_low;
 
   cleo_fpga_rec u_rec (
-      .clk(clk), .rst_n(rst_n), .start(rec_start), .demo(demo), .state(state), .chip_rst_n(c_rst_n),
+      .clk(clk), .rst_n(rst_n), .start(rec_start), .win(s2[31:24]), .demo(demo), .state(state), .chip_rst_n(c_rst_n),
       .ui_in(c_ui_in), .uio_in(c_uio_in), .uo_out(c_uo_out), .uio_out(c_uio_out), .uio_oe(c_uio_oe),
       .rec_time(rec_time), .rec_demo(rec_demo), .rec_state(rec_state), .rec_fill(rec_fill), .rec_rst_n(rec_rst_n),
       .rec_ui_in(rec_ui_in), .rec_uio_in(rec_uio_in), .rec_uo_out(rec_uo_out), .rec_uio_out(rec_uio_out),

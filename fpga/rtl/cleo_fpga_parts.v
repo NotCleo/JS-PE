@@ -34,6 +34,7 @@ module cleo_fpga_parts #(
     output wire       eth_mdc,
     inout  wire       eth_mdio,
     output reg        eth_rst_n,
+    output reg        phy_ok,          // its registers may be read
     // microSD
     output wire       sd_sck, sd_cmd, sd_cs, sd_reset,
     input  wire       sd_d0
@@ -79,14 +80,18 @@ module cleo_fpga_parts #(
     endcase
   end
 
-  // PHY reset: low for 20 ms after configuration (the datasheet asks for 10 ms)
-  reg [20:0] t;
+  // PHY reset: low for 20 ms (the datasheet asks for 10 ms), then 40 ms until the first access (it asks for 30 ms)
+  reg [21:0] t;
   always @(posedge clk)
     if (!rst_n) begin
-      t         <= 21'd0;
+      t         <= 22'd0;
       eth_rst_n <= 1'b0;
-    end else if (t == 20 * 50 * MS_US) eth_rst_n <= 1'b1;
-    else t <= t + 21'd1;
+      phy_ok    <= 1'b0;
+    end else begin
+      if (t == 20 * 50 * MS_US) eth_rst_n <= 1'b1;
+      if (t == 60 * 50 * MS_US) phy_ok <= 1'b1;
+      else t <= t + 22'd1;
+    end
 
   // OLED: CS# is tied low on the board; Cleo's CS0 pad selects command / data, its CS1 pad frames the data
   cleo_fpga_oled #(.MS_US(MS_US), .FONT_FILE(FONT_FILE)) u_oled (

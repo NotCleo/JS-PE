@@ -15,7 +15,7 @@ module ODDR #(parameter DDR_CLK_EDGE = "OPPOSITE_EDGE") (
     output reg Q, input wire C, input wire CE, input wire D1, input wire D2, input wire R, input wire S);
   initial Q = 1'b0;
   always @(posedge C) if (CE) Q <= D1;
-`ifndef VERILATOR                       // lint only
+`ifndef LINT_ONLY
   always @(negedge C) if (CE) Q <= D2;
 `endif
 endmodule
@@ -51,7 +51,7 @@ module MMCME2_BASE #(
     LOCKED = 1'b1;
   end
   always @(kill) if (LOCKED !== 1'bx) LOCKED = ~kill & (vco > 0.0);
-`ifndef VERILATOR                       // lint only
+`ifndef LINT_ONLY
   always begin wait (vco > 0.0); #(vco * CLKOUT0_DIVIDE_F / 2.0) CLKOUT0 = ~CLKOUT0; end
   always begin wait (vco > 0.0); #(vco * CLKOUT1_DIVIDE / 2.0) CLKOUT1 = ~CLKOUT1; end
   always begin wait (vco > 0.0); #(vco * CLKOUT2_DIVIDE / 2.0) CLKOUT2 = ~CLKOUT2; end

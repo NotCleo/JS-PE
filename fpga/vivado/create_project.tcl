@@ -97,10 +97,10 @@ ip wiz_b clk_wiz:6.0 CONFIG.PRIM_SOURCE No_buffer CONFIG.USE_RESET false CONFIG.
 ip jtag jtag_axi:1.2 CONFIG.PROTOCOL 0 CONFIG.M_HAS_BURST 1
 ip mem axi_bram_ctrl:4.1 CONFIG.SINGLE_PORT_BRAM 1 CONFIG.DATA_WIDTH 32
 
-# one ILA per Cleo: every pad, the demo and the clock number, stored only when a pad changes
+# one ILA per Cleo (B, with the parts of the board, has more to store): every pad, the demo and the clock number, stored only when a pad changes
 set probes {time 32 demo 4 state 3 fill 1 rst_n 1 ui_in 8 uio_in 8 uo_out 8 uio_out 8 uio_oe 8 valid 1 trig 1}
 foreach x {a b} {
-  set c [list CONFIG.C_MONITOR_TYPE Native CONFIG.C_DATA_DEPTH 32768 CONFIG.C_NUM_OF_PROBES [expr {[llength $probes] / 2}] \
+  set c [list CONFIG.C_MONITOR_TYPE Native CONFIG.C_DATA_DEPTH [expr {$x eq "b" ? 65536 : 32768}] CONFIG.C_NUM_OF_PROBES [expr {[llength $probes] / 2}] \
          CONFIG.C_EN_STRG_QUAL 1 CONFIG.ALL_PROBE_SAME_MU true CONFIG.ALL_PROBE_SAME_MU_CNT 2 CONFIG.C_INPUT_PIPE_STAGES 1]
   set k 0
   foreach {p w} $probes { lappend c CONFIG.C_PROBE${k}_WIDTH $w; incr k }
@@ -165,6 +165,9 @@ net zero zero/dout host_a/dev_ui6 host_b/start_t host_b/key_t host_b/remote
 net sel panel/sel host_a/sel
 net start_t panel/start_t host_a/start_t
 net remote panel/remote host_a/remote
+net go panel/go host_a/aux_ok
+net phy_ok parts/phy_ok host_b/aux_ok
+net win panel/win host_a/win host_b/win
 net key_d panel/key_d host_a/key_d
 net key_t panel/key_t host_a/key_t
 net demo host_a/demo panel/a_demo
