@@ -695,10 +695,10 @@ task_assemble() {
 }
 
 task_trial_draw() {
-  local page=docs/07_protocols.md r s
+  local page=docs/06_flexibility_trial.md r s
   r=$(sed -nE 's/^- randomness `([0-9a-f]+)`$/\1/p' $page) s=$(sed -nE 's/^- signature `([0-9a-f]+)`$/\1/p' $page)
   say "The value of the public random beacon, as published at the time of the draw: docs/06_flexibility_trial.md"
-  HINT="the two values in docs/07_protocols.md belong together: randomness is the SHA-256 of the signature"
+  HINT="the two values in docs/06_flexibility_trial.md belong together: randomness is the SHA-256 of the signature"
   step "tdm, lpc, em4100, qi, maple" "python3 sw/trial/draw.py $r $s"
 }
 
