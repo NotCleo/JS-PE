@@ -194,3 +194,22 @@ def test_repository_name(tmp_path, monkeypatch):
         assert doc_lint.repo() == want
     monkeypatch.setenv("GITHUB_REPOSITORY", "ci/repo")
     assert doc_lint.repo() == "ci/repo"
+
+
+def test_conflict_markers(tmp_path, monkeypatch):  # D662; the markers are built here, so that this file has none
+    monkeypatch.chdir(tmp_path)
+    own, base, mid, their = (c * 7 for c in "<|=>")
+    put(tmp_path / "README.md", f"a\n{own} HEAD\nb\n{base} 1234567\nc\n{mid}\nd\n{their} origin/main\n")
+    put(tmp_path / "src/x.v", f"// crlf\r\n{mid}\r\n")  # frozen files too
+    put(tmp_path / "ok.rpt", f"{mid}=\n{mid} Corner {mid}\n {own} indented\n| a | b |\n{base}-|\n")
+    (tmp_path / "pic.bin").write_bytes(f"\0\n{own} HEAD\n".encode())
+    put(tmp_path / "loose.txt", f"{own} HEAD\n")  # not tracked
+    subprocess.run("git init -q && git add README.md src ok.rpt pic.bin", shell=True, check=True)
+    out = []
+    assert doc_lint.check_markers(out) == 3
+    assert [x.split(": ")[0] for x in out] == ["README.md:2", "README.md:4", "README.md:6", "README.md:8", "src/x.v:2"]
+    monkeypatch.setattr(sys, "argv", ["doc_lint.py", "--markers"])
+    assert doc_lint.main() == 1
+    put(tmp_path / "README.md", "a\n")
+    put(tmp_path / "src/x.v", "\n")
+    assert doc_lint.main() == 0

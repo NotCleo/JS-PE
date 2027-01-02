@@ -5411,3 +5411,14 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Rejected: the recordings in git (120 MB unpacked); a new build for v1 (it would not be the one that ran); the results of D9 in run 1 counted as SKIP (the script said FAIL)
 - Cost: no chip change
 - Affects: D658, D660
+
+### D662
+
+2027-01-02
+
+- `doc_lint.py` fails on a merge conflict marker in any tracked text file, the frozen ones too. The job conflict_markers of the docs workflow runs the same rule on every push, and `make check` has it.
+- Reason: README.md on main had markers in its evidence table after a merge, and every check was green.
+- `=======` counts only on a line of its own: the reports under files/ have longer lines of equals signs.
+- Rejected: a second rule written in the workflow (two rules can differ); `git diff --check` (it sees only the lines of a change)
+- Cost: no chip change
+- Affects: D284

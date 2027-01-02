@@ -144,7 +144,7 @@ These are the parts of the process we built for this project, or that go beyond 
 
 | Layer | Result | Source |
 |---|---|---|
-| Assembler and simulator tests | 4 337 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
+| Assembler and simulator tests | 4 338 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
 | Slow tests, 716 in the last full run | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151) |
 | RTL system tests against the simulator | 217 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979) |
 | RTL block tests | 65 pass | [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) |

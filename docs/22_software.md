@@ -221,7 +221,7 @@ dune exec bin/generate.exe -- -o build all
 | [cyc_doc.py](../scripts/cyc_doc.py) | writes the cycle tables of 06_timing.md from the CSV files in docs/scenarios (`cycles.py doc`) |
 | [cyc_measures.py](../scripts/cyc_measures.py) | what is measured in each scenario: functions over a recording |
 | [cycles.py](../scripts/cycles.py) | cycle counts per scenario on the ISS: record, measure, doc |
-| [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree |
+| [doc_lint.py](../scripts/doc_lint.py) | checks the docs: every relative link, cited paths and runs, counts against their sources, punctuation, the file tree; no merge conflict marker in any tracked text file |
 | [equiv.py](../scripts/equiv.py) | sequential equivalence of `src/` at a tag against the working tree (`make equiv`) |
 | [files_index.py](../scripts/files_index.py) | writes and checks the file index in files/README.md and the sizes in the folder guides |
 | [formal_prog.py](../scripts/formal_prog.py) | program words of the proof of uart_tx.s, from the assembler |
