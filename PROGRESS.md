@@ -12,13 +12,13 @@ Status 2026-12-30: `submission-v2` = 98e6bea is tagged and released: design, sig
 - Tests: 193/193 system tests at RTL; gate level 193/193 (gds 52278803811), 65 block tests, 232 formal properties, 327 of 332 mutants caught, 5 equivalent; pytest counts and run ids: docs/24_misc.md.
 - Interop in CI, all in simulation: Linux ARP over TAP, Linux USB over USB/IP, OpenOCD on JTAG and SWD (docs/08_verification.md).
 - Flexibility trial: 4 of 5 drawn protocols PASS; lpc FAIL on criterion 5, the sigrok decoder (docs/05_protocols.md, D541).
-- Hardware: no result claimed. Not run: silicon, the host code on an RP2350, Ethernet Pmod.
+- Hardware: no result of the chip. The FPGA prototype has run on a board (D661). Not run: silicon, the host code on an RP2350, Ethernet Pmod.
 - Every task in one script: `./cleo.sh list` (D627); `./cleo.sh setup` installs the tools on a new computer (D652). Stock Linux drivers and OpenOCD against Cleo with faults: tools/driver_bench, docs/09_driver_bench.md (D632); its findings confirmed without Cleo in tools/driver_bench/repro (D633).
 - Demo of a new protocol, Joybus controller, ISS and RTL: docs/10_demo_new_protocol.md, `./cleo.sh demo-joybus` (D634). Gate level: test_trial_joybus runs with the next gds run.
 - Hardcaml port in Cyclesim against the ISS, five recorded system tests, 0 mismatches: `./cleo.sh hardcaml-sim`, src_hardcaml/README.md (D643).
 - Hot swap, programs loaded and stopped while others run, each with the pads it has alone (RTL): `./cleo.sh demo-hotswap`, docs/11_demo_hotswap.md (D649).
 - What every program uses and what fits together: docs/12_budgets.md (generated), `./cleo.sh fit` and `./cleo.sh budgets` (D650).
-- FPGA prototype on one Nexys Video with two Cleos, functional, not the chip: fpga/README.md, `make fpga-check fpga-tools fpga-sim` (D658). Built and simulated; the run at the board by fpga/steps.md is open. The version for two boards (D651) is at the tag fpga-two-boards-final.
+- FPGA prototype on one Nexys Video with two Cleos, functional, not the chip: fpga/README.md, `make fpga-check fpga-tools fpga-sim` (D658). Two runs on a board, the second without a failure: fpga/README.md, releases fpga-nexys-v1 and fpga-nexys-results (D661). The version for two boards (D651) is at the tag fpga-two-boards-final.
 - Docs: pages are numbered (D653), every number comes from docs/numbers.json through `./cleo.sh refresh-docs` (D654), style rules are checked by doc_lint (D655). Website: https://notcleo.github.io/cleo/.
 - The chip in the browser (D656): RTL as WebAssembly, every pad equal to Icarus on recorded system tests (`./cleo.sh sim-check`, sim.yaml), web/sim/README.md, docs/spec/websim_design.md. Done: a chip, b board with UART terminal and I2C sensor, c editor and hot swap, d waveforms, decoders, VCD, e SPI flash, PS/2 keyboard, second Cleo. Next: nothing.
 - Next: nothing open for the submission. Sources of every number: docs/23_log_index.md. Story: docs/01_writeup.md. Limits: docs/17_limits.md.

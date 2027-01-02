@@ -10,7 +10,11 @@ What is not claimed for Cleo, and why.
 
 | Not claimed | Why |
 |---|---|
-| A result on hardware | Every result is simulation, proof or layout sign-off; the demo-board scripts have not run<br>on a board. The [FPGA prototype](../fpga/README.md) is built and simulated,<br>not yet run. |
+| A result of the chip | Every result is simulation, proof, layout sign-off or the function of the RTL in an<br>[FPGA](../fpga/README.md#results-on-the-board). The demo-board scripts have not run on a board. |
+| A keyboard, a microSD card, a picture or<br>a sound at the FPGA board | Both runs were remote. No keyboard and no card were plugged in, and nobody saw the<br>display or heard the tone. |
+| Ethernet traffic at the FPGA board | D10 reads only the ID of the Ethernet chip. |
+| 60 s of hot swap without a break | In the FPGA it is 442 rounds of the hot swap, each started anew and about 27 ms long:<br>about 12 s of activity in 60 s. |
+| Recordings of everything that ran on the<br>FPGA board | The recordings of D12 end before its text does, D8 is recorded in two parts, and all<br>demos in a row and the 60 s have results only. |
 | A tested host | The RP2350 code has only run against simulations, never on an RP2350. |
 | The fastest host link (4 clocks per bit) | Its RP2350 side ran only in a PIO emulation. |
 | Filtered levels in the host register PINS | It shows the levels before the input filter; the architecture document<br>says after it. Programs see the filtered level ([B109](19_bugs.md#b109)). |

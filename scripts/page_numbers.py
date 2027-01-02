@@ -160,6 +160,8 @@ SRAM macro ({sram} µm²)
 {p_flow} mW at 50 MHz in the typical corner
 "{util} % of core;", "{p_flow} mW; {ir_flow} mV"
 {p_flow} mW = {i_flow} mA
+{f2_clocks} recorded clocks
+{f2_soak} rounds of the hot swap
 {ir_vpwr} mV VPWR, {ir_vgnd} mV VGND
 """
 # what a stray count looks like: a number in front of one of these words that no rule has seen
@@ -220,6 +222,10 @@ def collect(f=None):
         for w in ("setup", "hold"):
             v = m["timing__%s__ws__corner:%s" % (w, corner)]
             add(METRICS, **{"%s_%s" % (w, k): "%.3f" % v, "%s_%s2" % (w, k): "%.2f" % v, "%s_r2r_%s" % (w, k): "%.3f" % m["timing__%s_r2r__ws__corner:%s" % (w, corner)]})
+    for k in (1, 2):
+        eq = [int(x) for x in re.findall(r"equal in (\d+) clocks", fpga_run(k)[1])]
+        add("fpga/board_runs/run%d_replay.txt" % k, **{"f%d_recs" % k: len(eq), "f%d_clocks" % k: sum(eq)})
+    add("fpga/board_runs/run2_results.txt", f2_soak=int(re.search(r"(\d+) rounds in 60 s, 0 failed", fpga_run(2)[0]).group(1)))
     r = yaml.safe_load(open(RUNS, encoding="utf-8"))
     for k, v in r.items():
         s = "%.2f" % v["value"] if k.startswith("p_") else v["value"] if isinstance(v["value"], int) else "%.3f" % v["value"]
@@ -227,6 +233,41 @@ def collect(f=None):
     add(RUNS, sigrok_bad=r["sigrok_all"]["value"] - r["sigrok_ok"]["value"], gl_x=r["gl_tests"]["value"] - r["gl_x_fail"]["value"])
     add(RUNS, i_peak="%.2f" % (r["p_busy_fast"]["value"] / 1.32))
     return n
+
+
+def fpga_run(k):  # the table and the replay report of a run of the FPGA prototype; a failed replay must not be counted
+    res, rep = (open("fpga/board_runs/run%d_%s.txt" % (k, x), encoding="utf-8").read() for x in ("results", "replay"))
+    assert not re.search(r"(?m)^FAIL", rep), "fpga/board_runs/run%d_replay.txt has a FAIL" % k
+    return res, rep
+
+
+def fpga_table(v):  # fpga/README.md: both runs in short, then result and recorded part of each demo
+    out = ["| | Run 1, [rc2]({0}-v1-rc2) | Run 2, [rc3]({0}-v1-rc3) = [v1]({0}-v1) |".format("https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys"), "|---|---|---|"]
+    rows, rec, bad = {}, {}, {}
+    for k in (1, 2):
+        res, rep = fpga_run(k)
+        rows[k] = [(run or "single", int(d), r) for run, d, r in re.findall(r"(?m)^(first|single|D15 \d|soak)? *D(\d+) .*? (PASS|FAIL|SKIP) ", res)]
+        rec[k] = {}
+        for name, d, side, text in re.findall(r"(?m)^(?:PASS|not used) ((?:first_)?demo(\d\d)(?:_mid)?)_([ab])\.csv: (.*)$", rep):
+            m = re.search(r"covers the (whole|first [\d.]+ ms)|, ([\d.]+ ms from [\d.]+ ms on)", text)
+            rec[k][name, side] = "not used" if "stays in reset" in text else (m.group(1) or m.group(2))
+        n = {r: sum(x == r for _, _, x in rows[k]) for r in ("PASS", "FAIL", "SKIP")}
+        bad[k] = "%d PASS, %d FAIL, %d SKIP" % (n["PASS"], n["FAIL"], n["SKIP"])
+    out += ["| What ran | the automatic self-test, each demo once | the automatic self-test, each demo once, D8 once more, all demos in a row three times, D3 for 60 s (%s rounds) |" % v["f2_soak"],
+            "| Lines of the table | %s; the automatic self-test, not in the table, failed | %s |" % (bad[1], bad[2]),
+            "| Recordings replayed | %s, %s clocks, 0 mismatches | %s, %s clocks, 0 mismatches |" % (v["f1_recs"], v["f1_clocks"], v["f2_recs"], v["f2_clocks"]),
+            "", "| Demo | Run 1 | Recorded: Cleo A; Cleo B | Run 2, once; three times in a row | Recorded: Cleo A; Cleo B |", "|---|---|---|---|---|",
+            "| D0, automatic | FAIL | - | %s | %s; %s |" % (next(r for w, _, r in rows[2] if w == "first"), rec[2]["first_demo00", "a"], rec[2]["first_demo00", "b"])]
+    for d in range(13):
+        c = []
+        for k in (1, 2):
+            one, three = [r for w, x, r in rows[k] if w == "single" and x == d], [r for w, x, r in rows[k] if w[:3] == "D15" and x == d]
+            c.append("-" if not one else "%s%s" % (one[0], "; " + " ".join(three) if three else ""))
+            a, b = (rec[k].get(("demo%02d" % d, s)) for s in "ab")
+            mid = rec[k].get(("demo%02d_mid" % d, "b"))
+            c.append("-" if not one else "%s; %s%s" % (a, b, " and " + mid if mid else ""))
+        out.append("| D%d | %s |" % (d, " | ".join(c)))
+    return "\n".join(out)
 
 
 RENAME = {"gl_tests": "gl", "sigrok_all": "sigrok", "neteq_same": "neteq"}
@@ -284,7 +325,7 @@ def blocks(n):  # the tables that are written whole: (file, name of the block, t
         "\n| Drop on the supply wires, at %s mA | VPWR | VGND | Both at one cell | Of 1.2 V |\n|---|---|---|---|---|\n| Fed as on the chip, by Tiny Tapeout's straps | %s mV | %s mV | %s mV | %.2f %% |\n| Worst case, fed at one die edge only | %s mV | %s mV | %s mV | %.2f %% |" % (
         v["i_flow"], v["ir_vpwr"], v["ir_vgnd"], v["ir_both"], float(v["ir_both"]) / 12, v["ir_edge_vpwr"], v["ir_edge_vgnd"], v["ir_edge_both"], float(v["ir_edge_both"]) / 12)
     return [("docs/14_area.md", "area-result", result), ("docs/14_area.md", "area-kinds", cells), ("docs/06_timing.md", "slack", slack),
-            ("README.md", "area", area), ("README.md", "timing", timing), ("README.md", "power", power)]
+            ("fpga/README.md", "fpga-runs", fpga_table(v)), ("README.md", "area", area), ("README.md", "timing", timing), ("README.md", "power", power)]
 
 
 GAP = "(?:[ \u00a0]|<br>|\n(?:  )?)"

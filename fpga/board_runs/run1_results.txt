@@ -1,0 +1,14 @@
+Cleo twice in one Nexys Video: a functional prototype, not the chip
+Demo Name            Result   Files  Why
+D0   self-test       PASS     6      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+D1   UART            PASS     6      text from Cleo A to Cleo B and back, every character right
+D2   SWD debugger    PASS     6      Cleo A read the ID and a memory word of the port played by Cleo B
+D3   hot swap        FAIL     6      3  I2C loaded, UART stopped, I2C started on engine 2; SPI goes on; 5  SPI stopped, Joybus loaded in its place and started; UART and I2C go on; CHECK FAILED at 17A6, expected FFF3, got 00F9
+D4   display, SPI    PASS     6      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
+D5   all engines     PASS     6      I2C, SPI and UART at the same time in both Cleos, every byte right
+D6   I2C registers   PASS     6      the real codec and the emulated sensor gave the right registers
+D7   I2C faults      PASS     6      five faults on the bus, and the reader got out of each
+D8   audio, I2S      PASS     6      the codec took and gave back all 20 settings and kept sending during 5 s of tone; not heard: remote run
+D9   PS/2 keyboard   FAIL     6      B   CHECK FAILED at 2A27, expected 00FA, got FFFF; CHECK FAILED at 2804, expected FFF2, got 0000; Cleo B's side: CHECK FAILED at 2A27
+D10  Ethernet, MDIO  PASS     6      the real Ethernet chip gave its ID 001C C915
+D11  microSD         SKIP     6      no card answers: nothing is plugged in

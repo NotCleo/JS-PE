@@ -5,7 +5,7 @@
 - One Digilent Nexys Video runs Cleo's own RTL twice. The two Cleos talk to each other and to the real parts of the board, and each side checks the other.
 - **It shows function, not silicon.** Speed, power, pads and analog behaviour of the chip are those of the IHP process and cannot be seen here. Cleo runs at 50 MHz, as planned for the chip.
 - [src/](../src), the assembler, the simulator and the protocol programs are used as they are. Only the memory macro has a stand-in.
-- Status: built in Vivado with timing met, and every demo passes in simulation. This page holds no result from a board; such results come back by [steps.md](steps.md).
+- Status: run twice on a board. The first run found two demo failures in our test set-up around Cleo; the second, with the released build, had none: [results on the board](#results-on-the-board).
 - The version for two boards, an Arty A7-100T and a Nexys Video with wires between them, is at the tag [fpga-two-boards-final](https://github.com/NotCleo/JS-PE/tree/fpga-two-boards-final/fpga).
 
 ## What each demo proves
@@ -35,6 +35,55 @@ Left out: USB low speed and 10BASE-T. The first needs resistors outside the FPGA
 
 1. **At once, by the partner.** Every reply of the other Cleo or of the real part is compared in the FPGA. A demo says PASS only if both sides agree. A wrong value gives FAIL with what was expected and what came.
 2. **Afterwards, by the simulator.** One ILA per Cleo stores its 8 + 8 inputs and 24 outputs at every change, up to 32,768 samples of Cleo A and 65,536 of Cleo B from the start of a demo. [check_ila.py](tools/check_ila.py) feeds the recorded inputs to the [reference simulator](../sw/jspe_iss.py) and compares all 24 outputs in every clock. The tool prints how much of a demo it covered. In the middle of D8's tone Cleo's state is not known, so there it decodes the I2S frames and compares them with the tone.
+
+## Results on the board
+
+Two runs on a Nexys Video on 2 January 2027, started over SSH with nobody at the board. No USB keyboard and no microSD card were plugged in. This is the function of the RTL in an FPGA, not a result of the chip.
+
+<!-- fpga-runs:begin -->
+
+|  | Run 1, [rc2](https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys-v1-rc2) | Run 2, [rc3](https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys-v1-rc3) = [v1](https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys-v1) |
+|---|---|---|
+| What ran | the automatic self-test, each demo once | the automatic self-test, each demo once, D8 once<br>more, all demos in a row three times, D3 for 60 s<br>(442 rounds) |
+| Lines of the table | 9 PASS, 2 FAIL, 1 SKIP; the automatic<br>self-test, not in the table, failed | 47 PASS, 0 FAIL, 8 SKIP |
+| Recordings replayed | 19, 7 073 253 clocks, 0 mismatches | 23, 11 284 109 clocks, 0 mismatches |
+
+| Demo | Run 1 | Recorded: Cleo A; Cleo B | Run 2, once; three times<br>in a row | Recorded: Cleo A; Cleo B |
+|---|---|---|---|---|
+| D0, automatic | FAIL | - | PASS | whole; whole |
+| D0 | PASS | whole; whole | PASS; PASS PASS PASS | whole; whole |
+| D1 | PASS | whole; whole | PASS; PASS PASS PASS | whole; whole |
+| D2 | PASS | whole; whole | PASS; PASS PASS PASS | whole; whole |
+| D3 | FAIL | first 33.7 ms; first 20.0 ms | PASS; PASS PASS PASS | whole; whole |
+| D4 | PASS | not used; whole | PASS; PASS PASS PASS | not used; whole |
+| D5 | PASS | whole; whole | PASS; PASS PASS PASS | whole; whole |
+| D6 | PASS | whole; whole | PASS; PASS PASS PASS | whole; whole |
+| D7 | PASS | whole; whole | PASS; PASS PASS PASS | whole; whole |
+| D8 | PASS | not used; first 14.5 ms | PASS; PASS PASS PASS | not used; first 20.9 ms and<br>13.1 ms from 204.5 ms on |
+| D9 | FAIL | not used; whole | SKIP; SKIP SKIP SKIP | not used; whole |
+| D10 | PASS | not used; whole | PASS; PASS PASS PASS | not used; whole |
+| D11 | SKIP | not used; whole | SKIP; SKIP SKIP SKIP | not used; whole |
+| D12 | - | - | PASS; PASS PASS PASS | first 33.9 ms; first 46.4 ms |
+
+<!-- fpga-runs:end -->
+
+- "Recorded" is the part of a demo that was replayed in the simulator. The second part of D8, in the middle of its tone, was decoded and compared with the tone.
+- The CSV and VCD files, all texts and the logs: release [fpga-nexys-results](https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys-results). Their checksums, both tables and both replay reports: [board_runs/](board_runs).
+
+The failures of run 1 came from our test set-up, not from Cleo's RTL. The RTL is the same in both runs; with the hosts corrected, run 2 passed. The recordings of run 1 equal the simulator too, as far as they reach.
+
+| Failed in run 1 | Cause | Changed in rc3 (D660) | Run 2 |
+|---|---|---|---|
+| D3 | the FPGA's host of Cleo A did not empty the<br>receive queue of engine 1 during the text<br>of 1000 words, and it overflowed. The<br>simulation used 3 words and did not see it | the host empties the queue<br>while it talks; the<br>simulation runs the texts of<br>the board; D12 keeps the 1000<br>words | D3 and D12 PASS |
+| D9 | the board's USB converter takes a command<br>also without a keyboard; the demo called<br>the silence after it an error | silence is SKIP; only a wrong<br>answer is FAIL | SKIP |
+| automatic self-test | the Ethernet chip was read about 10 ms<br>after its reset, its datasheet asks for<br>30 ms. Started again by the script, the<br>test passed | 40 ms, and more than one try | PASS |
+
+What the two runs do not show:
+
+- The 60 s of hot swap are separate starts of a demo of about 27 ms, together about 12 s of activity.
+- The recordings of D12 hold every swap but end before its text does. All demos in a row and the 60 s have results, no recordings.
+- Nobody saw the display or heard the tone: it was a remote run. The keyboard and the microSD card are untested.
+- D10 reads only the ID of the Ethernet chip. No network traffic was sent.
 
 ## The design
 
@@ -75,6 +124,7 @@ A block design, `cleo_nexys`, made by [create_project.tcl](vivado/create_project
 | [vivado/run.tcl](vivado/run.tcl), [README.txt](vivado/README.txt) | programs the board, runs all demos, saves and packs the captures, over SSH or in Vivado's window; console commands. The page that goes with it |
 | [tools/](tools) | demo scripts, ROM generator, pin check, capture check, log cleaner, release files |
 | [sim/](sim) | Vivado's netlist of the block design, models of AMD's IPs and of the parts of the board, testbench, runner |
+| [board_runs/](board_runs) | the two runs on a board: tables, replay reports, checksums of the recordings |
 | [formal/](formal) | proof that the memory stand-in equals IHP's model |
 
 ## Checks without a board
@@ -97,7 +147,7 @@ make fpga-sim J=8
 | Replay | the captures of these simulations through `check_ila.py`, and planted errors that it must find |
 | Scripts | `run.tcl` against a stand-in for Vivado: no cable, busy cable, no power, wrong board, two boards, no `hw_server`, no ILA, damaged file, a demo that fails or hangs, lost text, names in the results, a failure in the first run, in a row of demos or in the soak |
 
-AMD's IPs have simple models here. That the JTAG console and the ILAs work on hardware is only shown by a run on the board.
+AMD's IPs have simple models here. That the JTAG console and the ILAs work on hardware is shown by the [runs on the board](#results-on-the-board).
 
 ## Build
 

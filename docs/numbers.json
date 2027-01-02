@@ -379,6 +379,31 @@
   "shown": "0.102",
   "from": "files/06_FLOW_SCRIPTS/reports/metrics.json"
  },
+ "f1_recs": {
+  "value": 19,
+  "shown": "19",
+  "from": "fpga/board_runs/run1_replay.txt"
+ },
+ "f1_clocks": {
+  "value": 7073253,
+  "shown": "7 073 253",
+  "from": "fpga/board_runs/run1_replay.txt"
+ },
+ "f2_recs": {
+  "value": 23,
+  "shown": "23",
+  "from": "fpga/board_runs/run2_replay.txt"
+ },
+ "f2_clocks": {
+  "value": 11284109,
+  "shown": "11 284 109",
+  "from": "fpga/board_runs/run2_replay.txt"
+ },
+ "f2_soak": {
+  "value": 442,
+  "shown": "442",
+  "from": "fpga/board_runs/run2_results.txt"
+ },
  "gl": {
   "value": 217,
   "shown": "217",

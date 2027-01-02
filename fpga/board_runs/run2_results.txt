@@ -1,0 +1,59 @@
+Cleo twice in one Nexys Video: a functional prototype, not the chip
+Run     Demo Name            Result   Files  Why
+first   D0   self-test       PASS     4      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+single  D0   self-test       PASS     4      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+single  D1   UART            PASS     4      text from Cleo A to Cleo B and back, every character right
+single  D2   SWD debugger    PASS     4      Cleo A read the ID and a memory word of the port played by Cleo B
+single  D3   hot swap        PASS     4      programs were replaced while others ran, every exchange right
+single  D4   display, SPI    PASS     4      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
+single  D5   all engines     PASS     4      I2C, SPI and UART at the same time in both Cleos, every byte right
+single  D6   I2C registers   PASS     4      the real codec and the emulated sensor gave the right registers
+single  D7   I2C faults      PASS     4      five faults on the bus, and the reader got out of each
+single  D8   audio, I2S      PASS     4      the codec took and gave back all 20 settings and kept sending during 0.4 s of tone; not heard: remote run
+single  D9   PS/2 keyboard   SKIP     4      Cleo B: the converter of the board took the command, no keyboard answers: skipped
+single  D10  Ethernet, MDIO  PASS     4      the real Ethernet chip gave its ID 001C C915
+single  D11  microSD         SKIP     4      Cleo B: no card answers: skipped
+single  D12  hot swap, long  PASS     4      as D3, then 1000 words of text while I2C and Joybus go on, every exchange right
+single  D8   audio, I2S      PASS     2      the codec took and gave back all 20 settings and kept sending during 0.4 s of tone; not heard: remote run; recorded from 204 ms on
+D15 1   D0   self-test       PASS     0      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+D15 1   D1   UART            PASS     0      text from Cleo A to Cleo B and back, every character right
+D15 1   D2   SWD debugger    PASS     0      Cleo A read the ID and a memory word of the port played by Cleo B
+D15 1   D3   hot swap        PASS     0      programs were replaced while others ran, every exchange right
+D15 1   D4   display, SPI    PASS     0      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
+D15 1   D5   all engines     PASS     0      I2C, SPI and UART at the same time in both Cleos, every byte right
+D15 1   D6   I2C registers   PASS     0      the real codec and the emulated sensor gave the right registers
+D15 1   D7   I2C faults      PASS     0      five faults on the bus, and the reader got out of each
+D15 1   D8   audio, I2S      PASS     0      the codec took and gave back all 20 settings and kept sending during 0.4 s of tone; not heard: remote run
+D15 1   D9   PS/2 keyboard   SKIP     0      Cleo B: the converter of the board took the command, no keyboard answers: skipped
+D15 1   D10  Ethernet, MDIO  PASS     0      the real Ethernet chip gave its ID 001C C915
+D15 1   D11  microSD         SKIP     0      Cleo B: no card answers: skipped
+D15 1   D12  hot swap, long  PASS     0      as D3, then 1000 words of text while I2C and Joybus go on, every exchange right
+D15 2   D0   self-test       PASS     0      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+D15 2   D1   UART            PASS     0      text from Cleo A to Cleo B and back, every character right
+D15 2   D2   SWD debugger    PASS     0      Cleo A read the ID and a memory word of the port played by Cleo B
+D15 2   D3   hot swap        PASS     0      programs were replaced while others ran, every exchange right
+D15 2   D4   display, SPI    PASS     0      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
+D15 2   D5   all engines     PASS     0      I2C, SPI and UART at the same time in both Cleos, every byte right
+D15 2   D6   I2C registers   PASS     0      the real codec and the emulated sensor gave the right registers
+D15 2   D7   I2C faults      PASS     0      five faults on the bus, and the reader got out of each
+D15 2   D8   audio, I2S      PASS     0      the codec took and gave back all 20 settings and kept sending during 0.4 s of tone; not heard: remote run
+D15 2   D9   PS/2 keyboard   SKIP     0      Cleo B: the converter of the board took the command, no keyboard answers: skipped
+D15 2   D10  Ethernet, MDIO  PASS     0      the real Ethernet chip gave its ID 001C C915
+D15 2   D11  microSD         SKIP     0      Cleo B: no card answers: skipped
+D15 2   D12  hot swap, long  PASS     0      as D3, then 1000 words of text while I2C and Joybus go on, every exchange right
+D15 3   D0   self-test       PASS     0      ten wires both ways, both clocks, both chip IDs; the codec and the Ethernet chip answer
+D15 3   D1   UART            PASS     0      text from Cleo A to Cleo B and back, every character right
+D15 3   D2   SWD debugger    PASS     0      Cleo A read the ID and a memory word of the port played by Cleo B
+D15 3   D3   hot swap        PASS     0      programs were replaced while others ran, every exchange right
+D15 3   D4   display, SPI    PASS     0      the chip sent the set-up and four lines of text over SPI to the end; a display cannot answer; not seen: remote run
+D15 3   D5   all engines     PASS     0      I2C, SPI and UART at the same time in both Cleos, every byte right
+D15 3   D6   I2C registers   PASS     0      the real codec and the emulated sensor gave the right registers
+D15 3   D7   I2C faults      PASS     0      five faults on the bus, and the reader got out of each
+D15 3   D8   audio, I2S      PASS     0      the codec took and gave back all 20 settings and kept sending during 0.4 s of tone; not heard: remote run
+D15 3   D9   PS/2 keyboard   SKIP     0      Cleo B: the converter of the board took the command, no keyboard answers: skipped
+D15 3   D10  Ethernet, MDIO  PASS     0      the real Ethernet chip gave its ID 001C C915
+D15 3   D11  microSD         SKIP     0      Cleo B: no card answers: skipped
+D15 3   D12  hot swap, long  PASS     0      as D3, then 1000 words of text while I2C and Joybus go on, every exchange right
+soak    D3   hot swap        PASS     0      442 rounds in 60 s, 0 failed
+build ID read from the FPGA: 009B7436
+SHA-256 of cleo.bit: 99145cc71d8c3a51b13373fccc103d8860b204c84b773c683a3b3ab8648d9392

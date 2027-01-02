@@ -43,7 +43,7 @@ source /tools/Xilinx/Vivado/2023.2/settings64.sh
 vivado -mode batch -nojournal -source run.tcl
 ```
 
-- No window, no display, nothing to type. We expect 3 to 5 minutes; this version has not been timed on a board yet.
+- No window, no display, nothing to type. The run on a board took about 1 min 40 s.
 - If the connection may drop, type `tmux` first. After a drop, `tmux attach` brings the screen back.
 
 ### 1.3 What you see

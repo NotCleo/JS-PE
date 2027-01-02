@@ -170,7 +170,7 @@ These are the parts of the process we built for this project, or that go beyond 
 
 ## Limits
 
-- **Simulation, proof and layout analysis only.** The RP2350 code has run only against simulations, and no board or cable was involved.
+- **No result of the chip.** What we have is simulation, proof, layout analysis and the function of the RTL in an [FPGA prototype](../fpga/README.md#results-on-the-board). The RP2350 code has run only against simulations.
 - **Shared resources.** All engines share 512 words of memory and one CRC unit, so not every mix of programs fits.
 - **Speed.** USB full speed and RMII are out of reach, and 10BASE-T reception needs a 40 MHz clock.
 - **Programs are tested, not proven.** The proofs cover the hardware blocks. 68 programs have no `.deadline`.
