@@ -24,6 +24,11 @@ FOLDERS = [
 
 # one short line per numbered diagram; a new diagram needs a line here
 SHOWS = {
+    "overview": "The chip in six blocks: start here",
+    "instruction_time": "An instruction waits, fires and is replaced, clock by clock",
+    "reaction_time": "From an input edge through the chip to an output edge",
+    "memory_slots": "Which engine reads the program memory in which clock",
+    "layout_flow": "The steps from Verilog to the layout, and the two files that Cleo changed",
     "architecture": "Every block of the chip and the connections between them",
     "four_cases": "Four boards, with and without the protocol block and the line parts",
     "hard_ip_setup": "How a driver sets up a fixed protocol block",

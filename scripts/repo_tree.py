@@ -5,19 +5,19 @@ MAP = """
 .claude/ | rules, phase commands and subagents for Claude Code
 .devcontainer/ | the container for VS Code and GitHub Codespaces
 .github/ | CI workflows, shared install steps, issue form
-diagrams/ | 69 numbered diagrams, schematics, wiring guides, their generator
-docs/ | design, verification and usage documents, protocol programs
-files/ | every file of the ASIC flow, step by step
+diagrams/ | 74 numbered diagrams, schematics, wiring guides, their generator
+docs/ | numbered pages; spec/programs/ has the protocol programs
+files/ | inputs, scripts and reports of the layout flow
 fpga/ | prototype on an FPGA board, not the chip
 formal/ | proofs, properties and planted errors
 host/ | MicroPython library and demos for the RP2350
-scenarios/ | test benches, one YAML file each
+scenarios/ | runnable test benches, one YAML file each
 scripts/ | checks, reports and flow helpers
 src/ | the RTL in Verilog, frozen
 src_hardcaml/ | the same RTL in Hardcaml, proven equivalent
-sw/ | assembler, simulator, their tests, protocol template
-template/ | step-by-step guide, from clone to board
-test/ | simulation of the chip with cocotb
+sw/ | assembler, simulator, and their tests in sw/tests/
+template/ | guide and files for your own protocol
+test/ | tests of the Verilog with cocotb
 tools/ | pinned versions, OSS CAD Suite installer, driver bench
 simulator/ | the chip in the browser, with a program editor
 """

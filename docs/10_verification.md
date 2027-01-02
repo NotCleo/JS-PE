@@ -36,6 +36,11 @@ What was checked, how, how to run it again, and what is still open.
 
 ## 1. Strategy in one paragraph
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v24_overview.dark.svg">
+  <img alt="24 · Every method, by the layer it checks" src="../diagrams/04_verification/v24_overview.light.svg">
+</picture>
+
 - A cycle-accurate Python ISS ([sw/jspe_iss.py](../sw/jspe_iss.py)) was written from the spec before any RTL and every program was proven on it against protocol models that share no code with it.
 - The RTL was then written to match the ISS clock for clock, and the top-level cocotb tests compare all 24 output pad bits against the ISS in every clock (lockstep) while independent bus models check the protocol on the pads.
 - Formal proofs (k-induction, PDR for the memory) cover every block against properties transcribed from the spec, and mutation testing checks that the proofs can fail.
@@ -1041,13 +1046,6 @@ One drawing per method; the numbered steps are listed in [diagrams/README.md](..
 *14 · Netlist equivalence: the post-route netlist computes the RTL.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v15_signoff.dark.svg">
-  <img alt="15 · Physical sign-off: timing, layout checks, power" src="../diagrams/04_verification/v15_signoff.light.svg">
-</picture>
-
-*15 · Physical sign-off: timing, layout checks, power.*
-
-<picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v16_power.dark.svg">
   <img alt="16 · Power from real workloads, and IR drop" src="../diagrams/04_verification/v16_power.light.svg">
 </picture>
@@ -1110,12 +1108,7 @@ One drawing per method; the numbered steps are listed in [diagrams/README.md](..
 
 *22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip.*
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v24_overview.dark.svg">
-  <img alt="24 · Every method, by the layer it checks" src="../diagrams/04_verification/v24_overview.light.svg">
-</picture>
-
-*24 · Every method, by the layer it checks.*
+Every method by the layer it checks: [section 1](#1-strategy-in-one-paragraph). Timing, layout checks and power: [implementation](14_implementation.md#2-the-flow-step-by-step).
 
 ## 19. How verification grew
 

@@ -336,6 +336,11 @@ make check
 
 The steps use the UART transmitter. Each step says what to change for another protocol.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s01_toolchain.dark.svg">
+  <img alt="Toolchain: a program and its options go through the assembler and its bound check into an image, used by the simulator, the RTL tests and the host" src="../diagrams/05_software/s01_toolchain.light.svg">
+</picture>
+
 ### 3.1 Pick a program
 
 Look in the [table of every protocol](../docs/07_protocols.md#2-every-protocol). One row is one protocol in one role, such as controller or target.
@@ -510,6 +515,11 @@ Everything else, with a program explained clock by clock: [instruction set](../d
 ## 6. Write your own protocol
 
 The RTL does not change. The example is called `demo`; use the name of your protocol.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s03_new_protocol.dark.svg">
+  <img alt="New protocol: template, your files, assembler, simulator test, RTL test, make check, gate level, demo board, with the way back after a failure" src="../diagrams/05_software/s03_new_protocol.light.svg">
+</picture>
 
 - All at once: `./cleo.sh new-protocol NEW=demo` makes the files, assembles the program and runs both tests. This section does the same step by step.
 - Before the first `make` command, activate the environment: `. .venv/bin/activate`.

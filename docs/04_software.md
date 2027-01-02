@@ -47,12 +47,7 @@ The tools around the chip: an assembler that checks timing, a simulator that is 
 
 *The host stack. The RP2350 loads the image and moves bytes; the engines run the protocol (section 5).*
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s03_new_protocol.dark.svg">
-  <img alt="New protocol: template, your files, assembler, simulator test, RTL test, make check, gate level, demo board, with the way back after a failure" src="../diagrams/05_software/s03_new_protocol.light.svg">
-</picture>
-
-*A new protocol, from the template to the board (section 8).*
+The steps of a new protocol as a drawing: [start-here guide](../template/README.md#6-write-your-own-protocol).
 
 The steps as tables: [diagrams/README.md](../diagrams/README.md#steps-of-the-numbered-diagrams).
 

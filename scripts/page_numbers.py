@@ -82,7 +82,7 @@ Result: {gl} of {gl} pass
 all {programs} programs against
 all {programs} programs and
 of the {programs} programs
-**{programs} programs
+{programs} programs cover {rows} combinations
 | {programs} programs with design notes
 in our pages, {programs} programs and {rows} rows
 "{programs} programs against bus
@@ -241,6 +241,22 @@ def fpga_run(k):  # the table and the replay report of a run of the FPGA prototy
     return res, rep
 
 
+def ai_use(v):  # README: the short form of docs/20_ai_usage.md
+    page = doc_lint.read("docs/20_ai_usage.md")
+    n, _, out, _, _, total = re.search(r"\| \*\*All\*\* \| (\d+) \|" + r" ([\d,]+) \|" * 5, page).groups()
+    span = re.search(r"Covers (.*?);", page).group(1)
+    fails, false = re.search(r"The (\d+) most significant failures", page).group(1), re.search(r"(\w+) were false claims by the model", page).group(1).lower()
+    mio = lambda x: show(round(int(x.replace(",", "")) / 1e6))
+    return "\n".join((
+        "- **Written by Claude:** the RTL, the assembler and simulator, the programs, the tests, the proofs and the documents.",
+        "- **Decided by our team:** requirements, rules, the choice of architecture and the merges; [%s logged decisions](docs/20_ai_usage.md#4-decisions-by-our-team) are ours." % v["decisions"],
+        "- **How we checked it:** spec first, then a simulator, then RTL compared with it in every clock; bus models written apart from the programs; proofs tested with planted errors; outside software ([list](docs/20_ai_usage.md#2-how-the-results-were-checked)).",
+        "- **Amount:** %s sessions, %s million output tokens, %s million tokens in all, most of them the same context read again (%s, [by model](docs/20_ai_usage.md#3-tokens))." % (n, mio(out), mio(total), span),
+        "- **Where the models failed:** the %s most significant failures have their cause and fix; %s were false claims by a model ([table](docs/20_ai_usage.md#5-where-the-models-failed))." % (fails, false),
+        "- **Two examples:** skipped tests reported as passed (F10), and a prefetcher that grew until it broke 50 MHz (F02).",
+        "- **Prompts:** [as typed, phase by phase](docs/ai/prompt-list/prompts.md); the rules for the models: [CLAUDE.md](CLAUDE.md)."))
+
+
 def fpga_table(v):  # fpga/README.md: both runs in short, then result and recorded part of each demo
     out = ["| | Run 1, [rc2]({0}-v1-rc2) | Run 2, [rc3]({0}-v1-rc3) = [v1]({0}-v1) |".format("https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys"), "|---|---|---|"]
     rows, rec, bad = {}, {}, {}
@@ -350,7 +366,7 @@ def blocks(n):  # the tables that are written whole: (file, name of the block, t
         "| Wire | %s µm in total, longest net %s µm, %s vias |" % (v["wire"], v["wire_max"], v["vias"])])
     by = {k: x for k, x in kind}
     share = lambda x: "%.1f %%" % (100 * x / m["design__core__area"])
-    area = "| Area | Cells | Area | Share of the core |\n|---|---|---|---|\n" + "| Die, 8x4 tiles | - | %s µm² | - |\n| Core | - | %s µm² | 100 %% |\n" % (v["die"], v["core"]) + "".join(
+    area = "- Die: 8x4 tiles, %s = %s µm².\n- Core, the part that cells may use: %s µm² = 100 %% in the table.\n\n| Area | Cells | Area | Share of the core |\n|---|---|---|---|\n" % (die, v["die"], v["core"]) + "".join(
         "| %s | %s | %s µm² | %s |\n" % (t, show(by[k][0]), show(by[k][1]), share(by[k][1])) for t, k in
         (("Logic", "Logic, more than one input"), ("Flip-flops", "Flip-flops"), ("Timing repair buffers", "Timing repair buffers"), ("Clock tree", "Clock buffers and inverters"))) + \
         "| Inverters, antenna cells | %s | %s µm² | %s |\n" % tuple([show(by["Inverters and one buffer"][0] + by["Antenna cells"][0]), show(by["Inverters and one buffer"][1] + by["Antenna cells"][1]),
@@ -368,7 +384,7 @@ def blocks(n):  # the tables that are written whole: (file, name of the block, t
         "\n| Drop on the supply wires, at %s mA | VPWR | VGND | Both at one cell | Of 1.2 V |\n|---|---|---|---|---|\n| Fed as on the chip, by Tiny Tapeout's straps | %s mV | %s mV | %s mV | %.2f %% |\n| Worst case, fed at one die edge only | %s mV | %s mV | %s mV | %.2f %% |" % (
         v["i_flow"], v["ir_vpwr"], v["ir_vgnd"], v["ir_both"], float(v["ir_both"]) / 12, v["ir_edge_vpwr"], v["ir_edge_vgnd"], v["ir_edge_both"], float(v["ir_edge_both"]) / 12)
     return [("docs/16_area.md", "area-result", result), ("docs/16_area.md", "area-kinds", cells), ("docs/15_timing.md", "slack", slack),
-            ("fpga/README.md", "fpga-runs", fpga_table(v)), ("formal/README.md", "formal-blocks", proof_table()), ("README.md", "area", area), ("README.md", "timing", timing), ("README.md", "power", power)]
+            ("fpga/README.md", "fpga-runs", fpga_table(v)), ("formal/README.md", "formal-blocks", proof_table()), ("README.md", "area", area), ("README.md", "timing", timing), ("README.md", "power", power), ("README.md", "ai-use", ai_use(v))]
 
 
 GAP = "(?:[ \u00a0]|<br>|\n(?:  )?)"

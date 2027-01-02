@@ -11,6 +11,8 @@ import hotswap as H                                                             
 
 W, HT, X0, X1, TOP, ROW = 1200, 520, 150, 1176, 96, 84
 FONT = "Inter, 'Segoe UI', Helvetica, Arial, sans-serif"
+PADS = {0: "uo_out[0]", 1: "uio[0..3], then [7]", 2: "uio[5], uio[6]"}
+STEP = ["UART in", "SPI in", "I2C in", "UART goes on", "Joybus replaces SPI"]                        # the numbered steps of the demo
 LABEL = {"uart": "UART sender", "spi": "SPI target", "i2c": "I2C sensor", "joybus": "Joybus pad"}
 THEMES = {"light": dict(bg="#ffffff", ink="#14181d", dim="#4b5560", lane="#f3f5f8", line="#c9ced6", load="#9aa3af", mark="#14181d",
                         uart=("#dbe8ff", "#1d5fd1"), spi=("#d9f2e3", "#0b7f43"), i2c=("#ffe6d1", "#b34f00"), joybus=("#f0dcf7", "#8a1fa8")),
@@ -42,10 +44,12 @@ def draw(rig, c):
         out.append('<path d="M%.1f %dV%d" stroke="%s" stroke-dasharray="4 4"/>' % (x(t), TOP + 8, y(3) + 58, c["dim"]))
         out.append('<circle cx="%.1f" cy="%d" r="13" fill="%s"/>' % (x(t), TOP - 6, c["ink"]))
         text(x(t), TOP - 1, str(i), 14, c["bg"], "middle", True)
+        text(x(t) + (-18 if i in (1, 4) else 18), TOP - 1, STEP[i - 1], 13, "ink", "end" if i in (1, 4) else "start")
     for e in range(4):
         rect(X0, y(e), X1 - X0, 58, c["lane"], r=6, extra=' opacity="0.8"')
-        text(24, y(e) + 25, "Engine %d" % e, 16, bold=True)
-        text(24, y(e) + 45, "free" if e == 3 else "words " + {0: "0 to 7", 1: "8 to 98", 2: "104 to 159"}[e], 13, "dim")
+        text(24, y(e) + 18, "Engine %d" % e, 16, bold=True)
+        text(24, y(e) + 36, "free" if e == 3 else "words " + {0: "0 to 7", 1: "8 to 98", 2: "104 to 159"}[e], 13, "dim")
+        text(24, y(e) + 53, PADS.get(e, ""), 12, "dim")
     for n, (_, e, _) in H.PROGS.items():
         fill, edge = c[n]
         a, stop = rig.t0[n], rig.t0[n] + rig.length[n]
@@ -77,7 +81,11 @@ def draw(rig, c):
     text(lx + 228, ly, "start", 13, "dim")
     out.append('<path d="M%d %dh11v11h-11z" fill="%s"/>' % (lx + 290, ly - 10, c["mark"]))
     text(lx + 308, ly, "stop", 13, "dim")
-    text(lx + 370, ly, "1 to 5: the steps of the demo", 13, "dim")
+    out.append('<path d="M%d %dv16m4 -16v16m7 -16v16" stroke="%s" stroke-width="0.9"/>' % (lx + 372, ly - 13, c["ink"]))
+    text(lx + 392, ly, "one line = one edge on a pin", 13, "dim")
+    out.append('<path d="M%d %dv18" stroke="%s" stroke-dasharray="4 4"/>' % (lx + 596, ly - 14, c["dim"]))
+    text(lx + 606, ly, "moment of a step, 1 to 5", 13, "dim")
+    text(lx + 790, ly, "empty: nothing loaded", 13, "dim")
     return '<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d">\n%s\n</svg>\n' % (W, HT, W, HT, "\n".join(out))
 
 

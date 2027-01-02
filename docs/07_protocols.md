@@ -41,6 +41,11 @@ Every protocol Cleo runs: 130 rows of program and role, with size, rate, options
 
 ## 1. How to read this page
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/how_a_protocol_runs.dark.svg">
+  <img alt="How a protocol runs on Cleo: the program, the engine, the pins and the host, with numbered steps" src="../diagrams/03_protocols/how_a_protocol_runs.light.svg">
+</picture>
+
 - Nothing in these tables has run on a chip.
 - Which commit the tables were checked against: [notes](25_misc.md#counts-and-runs).
 

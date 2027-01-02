@@ -36,6 +36,11 @@ Every instruction is `guard : operation`: the engine holds it until the guard is
 - Pin edges and timer events that occur while the engine is busy are latched and answered late. If a second one came while the first was pending, the instruction that takes the event sets the sticky OVR flag.
 - Section 10 follows one edge through the chip clock by clock.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/instruction_time.dark.svg">
+  <img alt="One instruction in time: bit timer, waiting instruction, next instruction and pin over clocks -1 to 3 and 49 to 52, with 6 numbered steps" src="../diagrams/01_concepts/instruction_time.light.svg">
+</picture>
+
 ## 2. Formats
 
 ```

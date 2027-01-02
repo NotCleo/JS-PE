@@ -22,6 +22,11 @@ The competition asks for an open-source chip that stands in for UART, SPI and I2
 - **An instruction waits for its event**, such as a pin edge, a timer tick or a byte from the host, and does the whole operation in the clock in which the event arrives.
 - **Reaction time.** The output pad follows an input edge after 3 to 4 clocks plus the pads, which is 70 to 90 ns at 50 MHz ([how it is counted](15_timing.md#3-reaction-times)).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/how_a_protocol_runs.dark.svg">
+  <img alt="How a protocol runs on Cleo: the program, the engine, the pins and the host, with numbered steps" src="../diagrams/03_protocols/how_a_protocol_runs.light.svg">
+</picture>
+
 This is the complete default UART transmitter, 8 words ([uart_tx.s](spec/programs/uart_tx.s)):
 
 ```text
@@ -87,6 +92,11 @@ JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_demo.py
 make test-par M=test_trial_demo J=1
 ```
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s03_new_protocol.dark.svg">
+  <img alt="New protocol: template, your files, assembler, simulator test, RTL test, make check, gate level, demo board, with the way back after a failure" src="../diagrams/05_software/s03_new_protocol.light.svg">
+</picture>
+
 They write the program with a design note and two tests, assemble it with the deadline check, run it on the simulator, and run it on the RTL. On the untouched template the last three end with the assembler's `ok` for 8 words, 1 engine and 1 deadline, then `1 passed`, then `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. The work is in the program and in a model of the partner; the RTL does not change.
 
 ### What a deadline proves
@@ -142,6 +152,11 @@ These are the parts of the process we built for this project, or that go beyond 
 | **Documents that check<br>themselves** | [doc_lint.py](../scripts/doc_lint.py) compares the counts on these pages with the tests and proof results,<br>follows every link and requires a log entry for every cited run. It runs on every push. |
 
 ## Verification evidence
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v24_overview.dark.svg">
+  <img alt="24 · Every method, by the layer it checks" src="../diagrams/04_verification/v24_overview.light.svg">
+</picture>
 
 | Layer | Result | Source |
 |---|---|---|

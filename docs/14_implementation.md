@@ -32,6 +32,18 @@ The RTL was frozen at the tag `rtl-freeze`; a CI job fails when `src/` or `info.
 
 ## 2. The flow, step by step
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/09_layout/layout_flow.dark.svg">
+  <img alt="The layout flow in 15 boxes from Verilog to GDS, with the two files that Cleo changed: config.json and pdn_cfg.tcl" src="../diagrams/09_layout/layout_flow.light.svg">
+</picture>
+
+What each check looks at:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v15_signoff.dark.svg">
+  <img alt="15 · Physical sign-off: timing, layout checks, power" src="../diagrams/04_verification/v15_signoff.light.svg">
+</picture>
+
 | Step | What happens | Tool |
 |---|---|---|
 | [00 PDK](../files/00_PDK/README.md) | IHP SG13 CMOS5L at one pinned version | ciel |

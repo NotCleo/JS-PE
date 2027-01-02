@@ -113,7 +113,7 @@ The drawings of the chip and the protocols are in [diagrams/](../diagrams/README
 | Sign-off dossier | [files/](../files/README.md) | one folder per flow step, every file described |
 | Documents | [docs/](../docs), [datasheet](info.md), [write-up](01_writeup.md) | the pages above; the [CI run](24_log_index.md) behind each number |
 | Scripts | [scripts/](../scripts/README.md) | checks, reports and flow helpers, who calls each |
-| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 69 numbered diagrams; also schematics and wiring guides |
+| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 74 numbered diagrams; also schematics and wiring guides |
 | Website | [notcleo.github.io/cleo](https://notcleo.github.io/cleo/) | these pages with search; [diagrams, waveforms and wiring guides](https://notcleo.github.io/cleo/gallery/) to browse |
 
 ## Guides of the folders
