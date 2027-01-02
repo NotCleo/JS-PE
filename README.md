@@ -141,13 +141,8 @@ A public random draw picked five protocols from a pool of 25, after the design w
 | Do the blocks hold for<br>all inputs? | 232 formal properties proven over 15<br>blocks; [planted errors](docs/08_verification.md#11-mutation) show that the<br>proofs can fail | proof, [results](formal/RESULTS.md) | programs, except one |
 | Is the layout the RTL? | every output and register proven<br>equal; all 217 system tests pass on<br>the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277);<br>simulation, [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)<br>on the netlist of the [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) | the inside of the<br>SRAM macro |
 | Is the layout clean? | DRC, LVS, antenna and the Tiny Tapeout<br>precheck pass | layout, [reports](files/README.md) | - |
-<<<<<<< HEAD
-| Does software we did<br>not write agree? | OpenOCD, Linux USB and Linux ARP work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/52238834492) | only what that<br>software uses |
-| Does it run on an<br>FPGA board? | built with timing met, and every demo<br>passes in a simulation of the board | [FPGA prototype](fpga/README.md): a<br>functional prototype, not<br>the chip | no result from the<br>board yet |
-=======
 | Does software we did<br>not write agree? | OpenOCD, Linux USB, Linux ARP and<br>`ping` work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) | only what that<br>software uses |
-| Does it run on two<br>FPGA boards? | built, and every demo passes in a<br>simulation of both boards | [FPGA prototype](fpga/README.md): a<br>functional prototype, not<br>the chip | no result from the<br>boards yet |
->>>>>>> origin/main
+| Does it run on an<br>FPGA board? | yes, as a prototype: in the second of<br>two runs no demo failed, and<br>11 284 109 recorded clocks equal the<br>simulator. Two demos failed in the first,<br>through our test set-up, not the RTL | FPGA, [two runs on a board](https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys-results):<br>the RTL in an [FPGA](fpga/README.md), not<br>the chip | keyboard, microSD,<br>display and sound;<br>speed, power and<br>pads of the chip |
 
 All methods, with commands: [verification](docs/08_verification.md#2-all-methods-in-one-table). The run behind each number: [log index](docs/23_log_index.md).
 
