@@ -3,7 +3,7 @@
 # - template/README.md, "First program in 15 minutes": each sh block whose output follows in a text block
 # - the line of the listing that the guide and the write-up quote for the template of a new protocol
 # - README.md shows template/first/general.s as it is
-# usage: tutorial_check.py
+# usage: tutorial_check.py [--no-setup]    --no-setup: leave out the commands that cleo.sh refuses without ./cleo.sh setup (exit status 2)
 import os
 import re
 import subprocess
@@ -18,7 +18,7 @@ import scenario                                                     # noqa: E402
 
 os.chdir(ROOT)
 ISA, GUIDE, FIRST = "docs/03_isa.md", "template/README.md", "template/first"
-bad = []
+bad, left = [], []
 
 
 def read(p):
@@ -60,10 +60,13 @@ def step(s):
     if "scenario" in cmd:                                           # its RTL run is in docs.yaml and in the system tests
         cmd, out = cmd + " BACKEND=iss", [x for x in out if not x.startswith("PASS: ")]
     r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
+    if r.returncode == 2 and "--no-setup" in sys.argv:
+        left.append(s[0])
+        return []
     return ["%s: %s: not in its output: %s" % (GUIDE, s[0], x) for x in out if x not in r.stdout.split("\n")]
 
 
 with ThreadPoolExecutor(4) as pool:
     bad += [x for r in pool.map(step, steps) for x in r]
-print("\n".join(bad + ["tutorial: %d files, %d commands with their output, %d problems" % (len(files), len(steps), len(bad))]))
+print("\n".join(bad + ["left out, not set up: " + x for x in left] + ["tutorial: %d files, %d commands with their output, %d problems" % (len(files), len(steps) - len(left), len(bad))]))
 sys.exit(bool(bad) or len(files) != 6 or len(steps) < 6)
