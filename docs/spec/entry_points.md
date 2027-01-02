@@ -2,7 +2,7 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 145.** Everything meant for a user has a task: 81 scripts and board examples, 47 make targets, 17 workflows.
+- **Reachable: 147.** Everything meant for a user has a task: 81 scripts and board examples, 47 make targets, 17 workflows.
 - **Internal: 56.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
@@ -45,6 +45,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [scripts/doc_lint.py](../../scripts/doc_lint.py) | `docs` |
 | [scripts/equiv.py](../../scripts/equiv.py) | `equiv` |
 | [scripts/files_index.py](../../scripts/files_index.py) | `docs`, `refresh-docs` |
+| [scripts/program.py](../../scripts/program.py) | `assemble`, `simulate` |
 | [scripts/fit.py](../../scripts/fit.py) | `fit` |
 | [scripts/formal_prog.py](../../scripts/formal_prog.py) | `docs`, `refresh-docs` |
 | [scripts/fresh_clone_check.sh](../../scripts/fresh_clone_check.sh) | `fresh-clone` |

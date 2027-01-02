@@ -267,7 +267,7 @@ dune exec bin/generate.exe -- -o build all
 | [sdf_prep.py](../scripts/sdf_prep.py) | splits the SDF file for Icarus and generates the setup, hold and width checks |
 | [sigrok_run.py](../scripts/sigrok_run.py) | decodes recorded pads with sigrok-cli; writes the sigrok section of 10_verification.md (`make sigrok`) |
 | [test_summary.py](../scripts/test_summary.py) | short pass / fail summary of a cocotb run |
-| [tutorial_check.py](../scripts/tutorial_check.py) | runs the three programs of the [ISA tutorial](03_isa.md#14-write-your-own-program) exactly as printed |
+| [tutorial_check.py](../scripts/tutorial_check.py) | runs the [ISA tutorial](03_isa.md#14-write-your-own-program) and the [first program](../template/README.md#first-program-in-15-minutes) as printed and compares the output |
 | [usbip_cleo.py](../scripts/usbip_cleo.py) | USB/IP server that exports the USB device program running in the simulator |
 | [vcd_window.py](../scripts/vcd_window.py) | cuts a time window out of a VCD file |
 

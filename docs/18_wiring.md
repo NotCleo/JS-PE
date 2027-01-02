@@ -957,7 +957,7 @@ Board
 
 ## 9. Schematics and wiring guides
 
-One schematic and one wiring guide per protocol that needs parts, drawn from [diagrams/gen/parts.py](../diagrams/gen/parts.py). Every program's pads: [protocols](07_protocols.md).
+One schematic and one wiring guide per protocol that needs parts, drawn from [diagrams/gen/parts.py](../diagrams/gen/parts.py). Every program's pads: [protocols](07_protocols.md). To see the pins of a program move before you connect anything: `./cleo.sh simulate <program>`.
 
 <a id="wire-i2c"></a>
 

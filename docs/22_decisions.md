@@ -5444,3 +5444,14 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Rejected: the texts taken from the first comment of each file (they name plan items that a reader does not know); times from a laptop (they depend on what else runs)
 - Cost: no chip change
 - Affects: D538, D654
+
+### D665
+
+2027-01-02
+
+- User request: a newcomer writes, assembles, fits, simulates, tests and loads a program in 15 minutes, on one path: [first program](../template/README.md#first-program-in-15-minutes). `tutorial_check.py` runs its commands in CI and compares the output with the page.
+- `./cleo.sh assemble` and the new `./cleo.sh simulate` wrap the frozen assembler and simulator ([program.py](../scripts/program.py)): help text, a hint after a typing error, a picture of the pads. The quirks of the tools themselves are in the [limits](12_limits.md#firmware-and-toolchain).
+- The programs of the tutorial are files in [template/first/](../template/first), with a general template that shows every common part. The other ways to install moved to the end of the guide.
+- Rejected: a change to `jspe_asm.py` or `jspe_iss.py` (every result was made with them); a second tutorial page (the same facts twice)
+- Cost: no chip change
+- Affects: D602, D652

@@ -10,12 +10,12 @@ If a step does not work as written, stop and report it; do not repair it. The pl
 
 | You have | Follow |
 |---|---|
-| only a browser and a GitHub account | [1.1 GitHub Codespaces](README.md#11-github-codespaces) |
-| Linux, or a Raspberry Pi 4 or 5 with a 64-bit system | [1.2 Docker on Linux](README.md#12-docker-on-linux) |
-| a Mac | [1.3 Docker Desktop on macOS](README.md#13-docker-desktop-on-macos) |
-| Windows 10 or 11 | [1.4 Docker Desktop on Windows](README.md#14-docker-desktop-on-windows) |
-| VS Code and one of the above | [1.5 VS Code Dev Container](README.md#15-vs-code-dev-container) |
-| Ubuntu 24.04, and you do not want Docker | [1.6 Native Ubuntu 24.04](README.md#16-native-ubuntu-2404) |
+| only a browser and a GitHub account | [13.1 GitHub Codespaces](README.md#131-github-codespaces) |
+| Linux, or a Raspberry Pi 4 or 5 with a 64-bit system | [13.2 Docker on Linux](README.md#132-docker-on-linux) |
+| a Mac | [13.3 Docker Desktop on macOS](README.md#133-docker-desktop-on-macos) |
+| Windows 10 or 11 | [13.4 Docker Desktop on Windows](README.md#134-docker-desktop-on-windows) |
+| VS Code and one of the above | [13.5 VS Code Dev Container](README.md#135-vs-code-dev-container) |
+| Ubuntu 24.04, and you do not want Docker | [13.6 Native Ubuntu 24.04](README.md#136-native-ubuntu-2404) |
 
 ## 2. Do the steps
 
@@ -25,7 +25,7 @@ Copy each command from the guide and compare what you see with the line "Expecte
 - [ ] `git clone` ended, and there is a folder `JS-PE`.
 - [ ] `scripts/workspace_check.sh`, started with the command of your route, printed `PASS` in every row.
 - [ ] Its last line starts with `all 14 checks passed`.
-- [ ] The file `build/uart_echo.vcd` opens in a [waveform viewer](README.md#17-what-stays-on-your-own-machine) on your computer, and you see the signals below `tb`.
+- [ ] The file `build/uart_echo.vcd` opens in a [waveform viewer](README.md#137-what-stays-on-your-own-machine) on your computer, and you see the signals below `tb`.
 
 Then open a shell as your route shows (in Codespaces and VS Code: the TERMINAL panel) and run two commands of the guide:
 

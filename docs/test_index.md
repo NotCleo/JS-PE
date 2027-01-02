@@ -76,15 +76,15 @@ A test drives one module and compares it with the same part of the simulator.
 
 | File | What it checks | Why | How to run | Time |
 |---|---|---|---|---|
-| [jspe_arb/test_jspe_arb.py](../test/unit/jspe_arb/test_jspe_arb.py) | who may read the program memory | a lost grant stops an engine | `make unit B=jspe_arb` | under 1 s |
-| [jspe_engine/test_jspe_engine.py](../test/unit/jspe_engine/test_jspe_engine.py) | an engine against recorded runs of<br>the simulator, with random programs | compares registers that no<br>pad shows | `make unit B=jspe_engine` | under 1 s |
-| [jspe_eth_rx/test_jspe_eth_rx.py](../test/unit/jspe_eth_rx/test_jspe_eth_rx.py) | the Ethernet receiver against known<br>frames | reaches line errors faster<br>than the whole chip | `make unit B=jspe_eth_rx` | under 1 s |
-| [jspe_feed/test_jspe_feed.py](../test/unit/jspe_feed/test_jspe_feed.py) | the feeder that streams bytes from<br>memory | order and length of a stream | `make unit B=jspe_feed` | under 1 s |
-| [jspe_fifo/test_jspe_fifo.py](../test/unit/jspe_fifo/test_jspe_fifo.py) | the byte queues | full, empty and both at once | `make unit B=jspe_fifo` | under 1 s |
-| [jspe_lfsr/test_jspe_lfsr.py](../test/unit/jspe_lfsr/test_jspe_lfsr.py) | the checksum unit | every CRC of every protocol<br>uses it | `make unit B=jspe_lfsr` | under 1 s |
-| [jspe_link/test_jspe_link.py](../test/unit/jspe_link/test_jspe_link.py) | the host link, with a host that sends<br>UART bytes | every load and every byte<br>passes here | `make unit B=jspe_link` | under 1 s |
-| [jspe_pins/test_jspe_pins.py](../test/unit/jspe_pins/test_jspe_pins.py) | input filter and output pads | a pad belongs to one owner | `make unit B=jspe_pins` | under 1 s |
-| [jspe_sig/test_jspe_sig.py](../test/unit/jspe_sig/test_jspe_sig.py) | the shared flags | engines start each other with<br>them | `make unit B=jspe_sig` | under 1 s |
+| [jspe_arb/test_jspe_arb.py](../test/unit/jspe_arb/test_jspe_arb.py) | who may read the program memory | a lost grant stops an engine | `make unit B=jspe_arb` | not timed yet |
+| [jspe_engine/test_jspe_engine.py](../test/unit/jspe_engine/test_jspe_engine.py) | an engine against recorded runs<br>of the simulator, with random<br>programs | compares registers that no pad<br>shows | `make unit B=jspe_engine` | not timed yet |
+| [jspe_eth_rx/test_jspe_eth_rx.py](../test/unit/jspe_eth_rx/test_jspe_eth_rx.py) | the Ethernet receiver against<br>known frames | reaches line errors faster<br>than the whole chip | `make unit B=jspe_eth_rx` | not timed yet |
+| [jspe_feed/test_jspe_feed.py](../test/unit/jspe_feed/test_jspe_feed.py) | the feeder that streams bytes<br>from memory | order and length of a stream | `make unit B=jspe_feed` | not timed yet |
+| [jspe_fifo/test_jspe_fifo.py](../test/unit/jspe_fifo/test_jspe_fifo.py) | the byte queues | full, empty and both at once | `make unit B=jspe_fifo` | not timed yet |
+| [jspe_lfsr/test_jspe_lfsr.py](../test/unit/jspe_lfsr/test_jspe_lfsr.py) | the checksum unit | every CRC of every protocol<br>uses it | `make unit B=jspe_lfsr` | not timed yet |
+| [jspe_link/test_jspe_link.py](../test/unit/jspe_link/test_jspe_link.py) | the host link, with a host that<br>sends UART bytes | every load and every byte<br>passes here | `make unit B=jspe_link` | not timed yet |
+| [jspe_pins/test_jspe_pins.py](../test/unit/jspe_pins/test_jspe_pins.py) | input filter and output pads | a pad belongs to one owner | `make unit B=jspe_pins` | not timed yet |
+| [jspe_sig/test_jspe_sig.py](../test/unit/jspe_sig/test_jspe_sig.py) | the shared flags | engines start each other with<br>them | `make unit B=jspe_sig` | not timed yet |
 
 ## More runs of the RTL and the netlist
 
@@ -111,113 +111,113 @@ The programs run on the simulator against partner models, which were written fro
 
 | File | What it checks | Why | How to run | Time |
 |---|---|---|---|---|
-| [test_toolchain.py](../sw/tests/test_toolchain.py) | instruction encodings,<br>directives, assembler errors,<br>images | a wrong word would look<br>like a wrong chip | `pytest -q sw/tests/test_toolchain.py` | under 1 s |
-| [test_iss.py](../sw/tests/test_iss.py) | what each instruction does,<br>against plain Python arithmetic | the simulator is the<br>reference of the RTL | `pytest -q sw/tests/test_iss.py` | under 1 s |
-| [test_blocks.py](../sw/tests/test_blocks.py) | shifter, timer, events,<br>watchers, streams, pins, shared<br>blocks | the same, per block | `pytest -q sw/tests/test_blocks.py` | under 1 s |
-| [test_timing.py](../sw/tests/test_timing.py) | when an instruction is fetched,<br>in every slot phase and slot map | the base of every<br>timing promise | `pytest -q sw/tests/test_timing.py` | under 1 s |
-| [test_first.py](../sw/tests/test_first.py) | deadline paths, ready-made<br>transfers, timing at the pads | the risky points of the<br>first spec review | `pytest -q sw/tests/test_first.py` | under 1 s |
-| [test_cover.py](../sw/tests/test_cover.py) | every guard, event, pin action,<br>jump and FIFO limit, one by one | no instruction case may<br>stay untested | `pytest -q sw/tests/test_cover.py` | under 1 s |
-| [test_bounds.py](../sw/tests/test_bounds.py) | the assembler's bound against<br>the measured time of every<br>`.deadline` path | a bound that is too<br>short would be a false<br>promise | `pytest -q sw/tests/test_bounds.py` | under 1 s |
-| [test_sweep.py](../sw/tests/test_sweep.py) | the same for every guarded<br>instruction of every program | covers the programs<br>without a `.deadline` | `pytest -q sw/tests/test_sweep.py` | under 1 s |
-| [test_sweep_trial.py](../sw/tests/test_sweep_trial.py) | the same for the five trial<br>programs | they have no `.deadline` | `pytest -q sw/tests/test_sweep_trial.py` | under 1 s |
-| [test_lint.py](../sw/tests/test_lint.py) | reading a register before it is<br>written | the RTL does not reset<br>every register | `pytest -q sw/tests/test_lint.py` | under 1 s |
-| [test_lint_gaps.py](../sw/tests/test_lint_gaps.py) | two former gaps of that check | keeps them closed | `pytest -q sw/tests/test_lint_gaps.py` | under 1 s |
-| [test_feed.py](../sw/tests/test_feed.py) | the feeder: order, length,<br>pause, refusals | long frames come<br>through it | `pytest -q sw/tests/test_feed.py` | under 1 s |
-| [test_hostlink.py](../sw/tests/test_hostlink.py) | an image through the host link<br>against a direct load | both ways must give the<br>same chip | `pytest -q sw/tests/test_hostlink.py` | under 1 s |
-| [test_host_link.py](../sw/tests/test_host_link.py) | host/jspe.py on a fake RP2350:<br>reload, buffer wrap, bad<br>arguments | host code cannot run on<br>a board yet | `pytest -q sw/tests/test_host_link.py` | under 1 s |
-| [test_uart_link.py](../sw/tests/test_uart_link.py) | the host's UART path and the<br>scenario player | the slower of the two<br>host links | `pytest -q sw/tests/test_uart_link.py` | under 1 s |
-| [test_pio_link.py](../sw/tests/test_pio_link.py) | the host's PIO link on a PIO<br>model | the faster of the two<br>host links | `pytest -q sw/tests/test_pio_link.py` | under 1 s |
-| [test_link_noise.py](../sw/tests/test_link_noise.py) | random and damaged bytes from<br>chip to host | the link has no<br>checksum | `pytest -q sw/tests/test_link_noise.py` | under 1 s |
-| [test_demo_board.py](../sw/tests/test_demo_board.py) | the demo board script with a<br>fake RP2350 | found errors before<br>there is a board | `pytest -q sw/tests/test_demo_board.py` | under 1 s |
-| [test_host_examples.py](../sw/tests/test_host_examples.py) | the host examples, unchanged,<br>with a fake board | an example that does<br>not run helps nobody | `pytest -q sw/tests/test_host_examples.py` | under 1 s |
-| [test_scenario.py](../sw/tests/test_scenario.py) | the scenario checker and its<br>simulator backend | a bench with a conflict<br>must be refused | `pytest -q sw/tests/test_scenario.py` | under 1 s |
-| [test_hotswap.py](../sw/tests/test_hotswap.py) | the hot-swap demo on the<br>simulator | the same sequence as on<br>the RTL | `pytest -q sw/tests/test_hotswap.py` | under 1 s |
-| [test_fit.py](../sw/tests/test_fit.py) | which programs fit together, and<br>the tables of the budgets page | a wrong "fits" costs<br>the user a debug<br>session | `pytest -q sw/tests/test_fit.py` | under 1 s |
-| [test_usecases.py](../sw/tests/test_usecases.py) | the two uses that the<br>competition names | twin of the RTL test | `pytest -q sw/tests/test_usecases.py` | under 1 s |
-| [test_variants.py](../sw/tests/test_variants.py) | SPI and I2C variants of the<br>verification plan | planned cases without a<br>file of their own | `pytest -q sw/tests/test_variants.py` | under 1 s |
-| [test_modes_cover.py](../sw/tests/test_modes_cover.py) | protocol rows that had no test<br>of their own | closes the gaps of the<br>mode table | `pytest -q sw/tests/test_modes_cover.py` | under 1 s |
-| [test_rnd.py](../sw/tests/test_rnd.py) | seeded random traffic for the<br>programs | data, rates and errors<br>that nobody chose | `pytest -q sw/tests/test_rnd.py` | under 1 s |
-| [test_backlog.py](../sw/tests/test_backlog.py) | measurements for ideas: software<br>DMA, timer capture, bridges | numbers for decisions,<br>not features | `pytest -q sw/tests/test_backlog.py` | under 1 s |
-| [test_uart.py](../sw/tests/test_uart.py) | UART rates, formats, errors,<br>inverted line, 300 baud | the limits of the<br>program, on both sides | `pytest -q sw/tests/test_uart.py` | under 1 s |
-| [test_uart_family.py](../sw/tests/test_uart_family.py) | UART options and the layers on a<br>UART | the same for every<br>option | `pytest -q sw/tests/test_uart_family.py` | under 1 s |
-| [test_uart_mon.py](../sw/tests/test_uart_mon.py) | UART monitor, both directions,<br>timestamps | a monitor must not<br>disturb the line | `pytest -q sw/tests/test_uart_mon.py` | under 1 s |
-| [test_spi.py](../sw/tests/test_spi.py) | SPI controller and target | the limits of the<br>program, on both sides | `pytest -q sw/tests/test_spi.py` | under 1 s |
-| [test_spi_family.py](../sw/tests/test_spi_family.py) | SPI options in several<br>configurations and slot phases | error and negative<br>cases too | `pytest -q sw/tests/test_spi_family.py` | under 1 s |
-| [test_spi_mon.py](../sw/tests/test_spi_mon.py) | SPI monitor, both data lines | the same as the UART<br>monitor | `pytest -q sw/tests/test_spi_mon.py` | under 1 s |
-| [test_i2c.py](../sw/tests/test_i2c.py) | I2C controller and target, with<br>slow edges and stretching | the limits of the<br>program, on both sides | `pytest -q sw/tests/test_i2c.py` | under 1 s |
-| [test_i2c_family.py](../sw/tests/test_i2c_family.py) | I2C options | the same for every<br>option | `pytest -q sw/tests/test_i2c_family.py` | under 1 s |
-| [test_i2c_mon.py](../sw/tests/test_i2c_mon.py) | I2C monitor | the bus must be<br>identical without it | `pytest -q sw/tests/test_i2c_mon.py` | under 1 s |
-| [test_mon1.py](../sw/tests/test_mon1.py) | a monitor between two other<br>engines of the same chip | monitor and bus at the<br>same time | `pytest -q sw/tests/test_mon1.py` | under 1 s |
-| [test_monitor_host.py](../sw/tests/test_monitor_host.py) | the host's decoder of monitor<br>data | the second half of a<br>monitor | `pytest -q sw/tests/test_monitor_host.py` | under 1 s |
-| [test_bridge.py](../sw/tests/test_bridge.py) | UART to SPI and I2C to UART | the data never passes<br>through the host | `pytest -q sw/tests/test_bridge.py` | under 1 s |
-| [test_concurrent.py](../sw/tests/test_concurrent.py) | CAN and UART in one image | each pad must move as<br>in its own image | `pytest -q sw/tests/test_concurrent.py` | under 1 s |
-| [test_can.py](../sw/tests/test_can.py) | CAN 2.0A frames both ways, with<br>clock offset | the first protocol that<br>was not planned | `pytest -q sw/tests/test_can.py` | under 1 s |
-| [test_can2b.py](../sw/tests/test_can2b.py) | CAN 2.0B, all build options | extended frames and<br>resynchronisation | `pytest -q sw/tests/test_can2b.py` | under 1 s |
-| [test_usb.py](../sw/tests/test_usb.py) | USB low-speed device on the line | the base of the USB<br>tests | `pytest -q sw/tests/test_usb.py` | under 1 s |
-| [test_usb_dev.py](../sw/tests/test_usb_dev.py) | USB device options | CRC5, reset detection,<br>power | `pytest -q sw/tests/test_usb_dev.py` | under 1 s |
-| [test_usb_edges.py](../sw/tests/test_usb_edges.py) | USB with slow edges and<br>crossover | real edges take 75 to<br>300 ns | `pytest -q sw/tests/test_usb_edges.py` | under 1 s |
-| [test_usb_enum.py](../sw/tests/test_usb_enum.py) | a whole enumeration over the<br>host link | what a PC does first | `pytest -q sw/tests/test_usb_enum.py` | under 1 s |
-| [test_usb_hc.py](../sw/tests/test_usb_hc.py) | USB host, also against our own<br>device | the other side of the<br>bus | `pytest -q sw/tests/test_usb_hc.py` | under 1 s |
-| [test_usb_sniff.py](../sw/tests/test_usb_sniff.py) | USB sniffer | a passive role | `pytest -q sw/tests/test_usb_sniff.py` | under 1 s |
-| [test_usb_tx.py](../sw/tests/test_usb_tx.py) | USB transmitter: handshakes,<br>data, turnaround | the answer has to come<br>in time | `pytest -q sw/tests/test_usb_tx.py` | under 1 s |
-| [test_eth.py](../sw/tests/test_eth.py) | RMII and MII from one engine,<br>measured | shows what is too fast | `pytest -q sw/tests/test_eth.py` | under 1 s |
-| [test_eth_tx.py](../sw/tests/test_eth_tx.py) | 10BASE-T frames from memory with<br>their checksum | a frame that Linux<br>accepts | `pytest -q sw/tests/test_eth_tx.py` | under 1 s |
-| [test_eth_probe.py](../sw/tests/test_eth_probe.py) | 10BASE-T transmit without extra<br>hardware | the measurement behind<br>the receive block | `pytest -q sw/tests/test_eth_probe.py` | under 1 s |
-| [test_eth_rx_model.py](../sw/tests/test_eth_rx_model.py) | the choices of the receive<br>decoder | made before the RTL | `pytest -q sw/tests/test_eth_rx_model.py` | under 1 s |
-| [test_eth_rx_stim.py](../sw/tests/test_eth_rx_stim.py) | the Ethernet test kit itself | a wrong kit would<br>accept a wrong receiver | `pytest -q sw/tests/test_eth_rx_stim.py` | under 1 s |
-| [test_eth_rx_iss.py](../sw/tests/test_eth_rx_iss.py) | the simulator's Ethernet<br>receiver with line errors | the reference of the<br>RTL block | `pytest -q sw/tests/test_eth_rx_iss.py` | under 1 s |
-| [test_eth_rx_host.py](../sw/tests/test_eth_rx_host.py) | the host's ring of received<br>frames | slots are reused under<br>load | `pytest -q sw/tests/test_eth_rx_host.py` | under 1 s |
-| [test_eth_arp.py](../sw/tests/test_eth_arp.py) | a reply to ARP | the software of the<br>Linux test | `pytest -q sw/tests/test_eth_arp.py` | under 1 s |
-| [test_lp.py](../sw/tests/test_lp.py) | link pulses and autonegotiation<br>words | a link needs them<br>before any frame | `pytest -q sw/tests/test_lp.py` | under 1 s |
-| [test_mdio.py](../sw/tests/test_mdio.py) | MDIO controller and PHY emulator | the set-up bus of an<br>Ethernet PHY | `pytest -q sw/tests/test_mdio.py` | under 1 s |
-| [test_crc32.py](../sw/tests/test_crc32.py) | CRC-32 against zlib | an outside reference | `pytest -q sw/tests/test_crc32.py` | under 1 s |
-| [test_jtag.py](../sw/tests/test_jtag.py) | JTAG controller and target | against a model of the<br>TAP states | `pytest -q sw/tests/test_jtag.py` | under 1 s |
-| [test_swd.py](../sw/tests/test_swd.py) | SWD host and target | against a model of the<br>debug port | `pytest -q sw/tests/test_swd.py` | under 1 s |
-| [test_swo.py](../sw/tests/test_swo.py) | trace output over UART and<br>Manchester | receive only | `pytest -q sw/tests/test_swo.py` | under 1 s |
-| [test_ps2.py](../sw/tests/test_ps2.py) | PS/2 device and host, keyboard<br>and mouse | both roles | `pytest -q sw/tests/test_ps2.py` | under 1 s |
-| [test_notdesigned.py](../sw/tests/test_notdesigned.py) | WS2812 and Manchester | the first two programs<br>outside the plan | `pytest -q sw/tests/test_notdesigned.py` | under 1 s |
-| [test_measure.py](../sw/tests/test_measure.py) | meter and frequency programs | accuracy, limits,<br>glitches | `pytest -q sw/tests/test_measure.py` | under 1 s |
-| [test_measure_host.py](../sw/tests/test_measure_host.py) | the host side of these programs | units and overflow | `pytest -q sw/tests/test_measure_host.py` | under 1 s |
-| [test_margin.py](../sw/tests/test_margin.py) | the timing margin script at<br>known points | the script itself must<br>be right | `pytest -q sw/tests/test_margin.py` | under 1 s |
-| [test_faults.py](../sw/tests/test_faults.py) | each fault build: one fault, in<br>its place | the default build must<br>stay unchanged | `pytest -q sw/tests/test_faults.py` | under 1 s |
-| [test_ei1.py](../sw/tests/test_ei1.py) | random fault campaigns | every injected fault is<br>reported once | `pytest -q sw/tests/test_ei1.py` | under 1 s |
-| [test_extras_bus.py](../sw/tests/test_extras_bus.py) | DALI, CEC, SENT, Wiegand, I2S | programs added later,<br>against models | `pytest -q sw/tests/test_extras_bus.py` | under 1 s |
-| [test_extras_meas.py](../sw/tests/test_extras_meas.py) | PWM, servo, PPM, quadrature,<br>tachometer, HC-SR04 | the same | `pytest -q sw/tests/test_extras_meas.py` | under 1 s |
-| [test_extras_pulse.py](../sw/tests/test_extras_pulse.py) | DShot, SK6812, APA102, infrared | the same | `pytest -q sw/tests/test_extras_pulse.py` | under 1 s |
-| [test_extras_wire.py](../sw/tests/test_extras_wire.py) | 1-Wire, DHT22 | the same | `pytest -q sw/tests/test_extras_wire.py` | under 1 s |
-| [test_f11_audio.py](../sw/tests/test_f11_audio.py) | S/PDIF transmitter | the same | `pytest -q sw/tests/test_f11_audio.py` | under 1 s |
-| [test_f11_can.py](../sw/tests/test_f11_can.py) | CAN behind a transceiver with<br>delay | the same | `pytest -q sw/tests/test_f11_can.py` | under 1 s |
-| [test_f11_display.py](../sw/tests/test_f11_display.py) | TM1637, MAX7219 | the same | `pytest -q sw/tests/test_f11_display.py` | under 1 s |
-| [test_f11_encoder.py](../sw/tests/test_f11_encoder.py) | SSI and BiSS-C | the same | `pytest -q sw/tests/test_f11_encoder.py` | under 1 s |
-| [test_f11_j1850.py](../sw/tests/test_f11_j1850.py) | J1850 VPW and PWM | the same | `pytest -q sw/tests/test_f11_j1850.py` | under 1 s |
-| [test_f11_motion.py](../sw/tests/test_f11_motion.py) | step and direction | the same | `pytest -q sw/tests/test_f11_motion.py` | under 1 s |
-| [test_f11_profibus.py](../sw/tests/test_f11_profibus.py) | Profibus-DP UART layer | the same | `pytest -q sw/tests/test_f11_profibus.py` | under 1 s |
-| [test_f11_sd.py](../sw/tests/test_f11_sd.py) | SD card in SPI mode | the same | `pytest -q sw/tests/test_f11_sd.py` | under 1 s |
-| [test_f11_sensor.py](../sw/tests/test_f11_sensor.py) | HX711 | the same | `pytest -q sw/tests/test_f11_sensor.py` | under 1 s |
-| [test_f11_swim.py](../sw/tests/test_f11_swim.py) | SWIM | the same | `pytest -q sw/tests/test_f11_swim.py` | under 1 s |
-| [test_f11_updi.py](../sw/tests/test_f11_updi.py) | UPDI programmer and target | the same | `pytest -q sw/tests/test_f11_updi.py` | under 1 s |
-| [test_f12_dman.py](../sw/tests/test_f12_dman.py) | Differential Manchester | the same | `pytest -q sw/tests/test_f12_dman.py` | under 1 s |
-| [test_f12_eth.py](../sw/tests/test_f12_eth.py) | ARP and UDP frames over 10BASE-T<br>and MII | the same | `pytest -q sw/tests/test_f12_eth.py` | under 1 s |
-| [test_f12_irig.py](../sw/tests/test_f12_irig.py) | IRIG-B | the same | `pytest -q sw/tests/test_f12_irig.py` | under 1 s |
-| [test_f12_ltc.py](../sw/tests/test_f12_ltc.py) | SMPTE LTC | the same | `pytest -q sw/tests/test_f12_ltc.py` | under 1 s |
-| [test_f12_psi5.py](../sw/tests/test_f12_psi5.py) | PSI5 | the same | `pytest -q sw/tests/test_f12_psi5.py` | under 1 s |
-| [test_f12_qspi.py](../sw/tests/test_f12_qspi.py) | quad flash read | the same | `pytest -q sw/tests/test_f12_qspi.py` | under 1 s |
-| [test_f12_sbus.py](../sw/tests/test_f12_sbus.py) | S.BUS | the same | `pytest -q sw/tests/test_f12_sbus.py` | under 1 s |
-| [test_f12_spdif.py](../sw/tests/test_f12_spdif.py) | S/PDIF receiver | the same | `pytest -q sw/tests/test_f12_spdif.py` | under 1 s |
-| [test_f12_spw.py](../sw/tests/test_f12_spw.py) | SpaceWire bits | the same | `pytest -q sw/tests/test_f12_spw.py` | under 1 s |
-| [test_f12_usbfs.py](../sw/tests/test_f12_usbfs.py) | USB full speed, measured only | shows why it does not<br>fit | `pytest -q sw/tests/test_f12_usbfs.py` | under 1 s |
-| [test_trial_tdm.py](../sw/tests/test_trial_tdm.py) | TDM audio | criteria 1 and 2 of the<br>flexibility trial | `pytest -q sw/tests/test_trial_tdm.py` | under 1 s |
-| [test_trial_lpc.py](../sw/tests/test_trial_lpc.py) | LPC | the same | `pytest -q sw/tests/test_trial_lpc.py` | under 1 s |
-| [test_trial_em4100.py](../sw/tests/test_trial_em4100.py) | EM4100 | the same | `pytest -q sw/tests/test_trial_em4100.py` | under 1 s |
-| [test_trial_qi.py](../sw/tests/test_trial_qi.py) | Qi backchannel | the same | `pytest -q sw/tests/test_trial_qi.py` | under 1 s |
-| [test_trial_maple.py](../sw/tests/test_trial_maple.py) | SEGA Maple | the same | `pytest -q sw/tests/test_trial_maple.py` | under 1 s |
-| [test_trial_joybus.py](../sw/tests/test_trial_joybus.py) | Joybus | the protocol added<br>after the freeze | `pytest -q sw/tests/test_trial_joybus.py` | under 1 s |
-| [test_trial_draw.py](../sw/tests/test_trial_draw.py) | the public draw and its pool | anyone can repeat it | `pytest -q sw/tests/test_trial_draw.py` | under 1 s |
-| [test_trial_template.py](../sw/tests/test_trial_template.py) | the template for a new protocol | a newcomer starts with<br>it | `pytest -q`<br>`sw/tests/test_trial_template.py` | under 1 s |
-| [test_header_words.py](../sw/tests/test_header_words.py) | the word count in every program<br>header | pages are written from<br>the headers | `pytest -q sw/tests/test_header_words.py` | under 1 s |
-| [test_cleo_sh.py](../sw/tests/test_cleo_sh.py) | the command line of cleo.sh and<br>the list of entry points | everything must be<br>reachable from one<br>script | `pytest -q sw/tests/test_cleo_sh.py` | under 1 s |
-| [test_doc_lint.py](../sw/tests/test_doc_lint.py) | the document check with a new<br>protocol in the tree | a reader's own protocol<br>must not break it | `pytest -q sw/tests/test_doc_lint.py` | under 1 s |
-| [test_prompt_list.py](../sw/tests/test_prompt_list.py) | the public prompt list | it must not show<br>private text | `pytest -q sw/tests/test_prompt_list.py` | under 1 s |
+| [test_toolchain.py](../sw/tests/test_toolchain.py) | instruction encodings,<br>directives, assembler errors,<br>images | a wrong word would<br>look like a wrong<br>chip | `pytest -q sw/tests/test_toolchain.py` | not timed yet |
+| [test_iss.py](../sw/tests/test_iss.py) | what each instruction does,<br>against plain Python arithmetic | the simulator is the<br>reference of the RTL | `pytest -q sw/tests/test_iss.py` | not timed yet |
+| [test_blocks.py](../sw/tests/test_blocks.py) | shifter, timer, events,<br>watchers, streams, pins, shared<br>blocks | the same, per block | `pytest -q sw/tests/test_blocks.py` | not timed yet |
+| [test_timing.py](../sw/tests/test_timing.py) | when an instruction is fetched,<br>in every slot phase and slot<br>map | the base of every<br>timing promise | `pytest -q sw/tests/test_timing.py` | not timed yet |
+| [test_first.py](../sw/tests/test_first.py) | deadline paths, ready-made<br>transfers, timing at the pads | the risky points of<br>the first spec review | `pytest -q sw/tests/test_first.py` | not timed yet |
+| [test_cover.py](../sw/tests/test_cover.py) | every guard, event, pin action,<br>jump and FIFO limit, one by one | no instruction case<br>may stay untested | `pytest -q sw/tests/test_cover.py` | not timed yet |
+| [test_bounds.py](../sw/tests/test_bounds.py) | the assembler's bound against<br>the measured time of every<br>`.deadline` path | a bound that is too<br>short would be a<br>false promise | `pytest -q sw/tests/test_bounds.py` | not timed yet |
+| [test_sweep.py](../sw/tests/test_sweep.py) | the same for every guarded<br>instruction of every program | covers the programs<br>without a `.deadline` | `pytest -q sw/tests/test_sweep.py` | not timed yet |
+| [test_sweep_trial.py](../sw/tests/test_sweep_trial.py) | the same for the five trial<br>programs | they have no<br>`.deadline` | `pytest -q sw/tests/test_sweep_trial.py` | not timed yet |
+| [test_lint.py](../sw/tests/test_lint.py) | reading a register before it is<br>written | the RTL does not<br>reset every register | `pytest -q sw/tests/test_lint.py` | not timed yet |
+| [test_lint_gaps.py](../sw/tests/test_lint_gaps.py) | two former gaps of that check | keeps them closed | `pytest -q sw/tests/test_lint_gaps.py` | not timed yet |
+| [test_feed.py](../sw/tests/test_feed.py) | the feeder: order, length,<br>pause, refusals | long frames come<br>through it | `pytest -q sw/tests/test_feed.py` | not timed yet |
+| [test_hostlink.py](../sw/tests/test_hostlink.py) | an image through the host link<br>against a direct load | both ways must give<br>the same chip | `pytest -q sw/tests/test_hostlink.py` | not timed yet |
+| [test_host_link.py](../sw/tests/test_host_link.py) | host/jspe.py on a fake RP2350:<br>reload, buffer wrap, bad<br>arguments | host code cannot run<br>on a board yet | `pytest -q sw/tests/test_host_link.py` | not timed yet |
+| [test_uart_link.py](../sw/tests/test_uart_link.py) | the host's UART path and the<br>scenario player | the slower of the two<br>host links | `pytest -q sw/tests/test_uart_link.py` | not timed yet |
+| [test_pio_link.py](../sw/tests/test_pio_link.py) | the host's PIO link on a PIO<br>model | the faster of the two<br>host links | `pytest -q sw/tests/test_pio_link.py` | not timed yet |
+| [test_link_noise.py](../sw/tests/test_link_noise.py) | random and damaged bytes from<br>chip to host | the link has no<br>checksum | `pytest -q sw/tests/test_link_noise.py` | not timed yet |
+| [test_demo_board.py](../sw/tests/test_demo_board.py) | the demo board script with a<br>fake RP2350 | found errors before<br>there is a board | `pytest -q sw/tests/test_demo_board.py` | not timed yet |
+| [test_host_examples.py](../sw/tests/test_host_examples.py) | the host examples, unchanged,<br>with a fake board | an example that does<br>not run helps nobody | `pytest -q sw/tests/test_host_examples.py` | not timed yet |
+| [test_scenario.py](../sw/tests/test_scenario.py) | the scenario checker and its<br>simulator backend | a bench with a<br>conflict must be<br>refused | `pytest -q sw/tests/test_scenario.py` | not timed yet |
+| [test_hotswap.py](../sw/tests/test_hotswap.py) | the hot-swap demo on the<br>simulator | the same sequence as<br>on the RTL | `pytest -q sw/tests/test_hotswap.py` | not timed yet |
+| [test_fit.py](../sw/tests/test_fit.py) | which programs fit together,<br>and the tables of the budgets<br>page | a wrong "fits" costs<br>the user a debug<br>session | `pytest -q sw/tests/test_fit.py` | not timed yet |
+| [test_usecases.py](../sw/tests/test_usecases.py) | the two uses that the<br>competition names | twin of the RTL test | `pytest -q sw/tests/test_usecases.py` | not timed yet |
+| [test_variants.py](../sw/tests/test_variants.py) | SPI and I2C variants of the<br>verification plan | planned cases without<br>a file of their own | `pytest -q sw/tests/test_variants.py` | not timed yet |
+| [test_modes_cover.py](../sw/tests/test_modes_cover.py) | protocol rows that had no test<br>of their own | closes the gaps of<br>the mode table | `pytest -q sw/tests/test_modes_cover.py` | not timed yet |
+| [test_rnd.py](../sw/tests/test_rnd.py) | seeded random traffic for the<br>programs | data, rates and<br>errors that nobody<br>chose | `pytest -q sw/tests/test_rnd.py` | not timed yet |
+| [test_backlog.py](../sw/tests/test_backlog.py) | measurements for ideas:<br>software DMA, timer capture,<br>bridges | numbers for<br>decisions, not<br>features | `pytest -q sw/tests/test_backlog.py` | not timed yet |
+| [test_uart.py](../sw/tests/test_uart.py) | UART rates, formats, errors,<br>inverted line, 300 baud | the limits of the<br>program, on both<br>sides | `pytest -q sw/tests/test_uart.py` | not timed yet |
+| [test_uart_family.py](../sw/tests/test_uart_family.py) | UART options and the layers on<br>a UART | the same for every<br>option | `pytest -q sw/tests/test_uart_family.py` | not timed yet |
+| [test_uart_mon.py](../sw/tests/test_uart_mon.py) | UART monitor, both directions,<br>timestamps | a monitor must not<br>disturb the line | `pytest -q sw/tests/test_uart_mon.py` | not timed yet |
+| [test_spi.py](../sw/tests/test_spi.py) | SPI controller and target | the limits of the<br>program, on both<br>sides | `pytest -q sw/tests/test_spi.py` | not timed yet |
+| [test_spi_family.py](../sw/tests/test_spi_family.py) | SPI options in several<br>configurations and slot phases | error and negative<br>cases too | `pytest -q sw/tests/test_spi_family.py` | not timed yet |
+| [test_spi_mon.py](../sw/tests/test_spi_mon.py) | SPI monitor, both data lines | the same as the UART<br>monitor | `pytest -q sw/tests/test_spi_mon.py` | not timed yet |
+| [test_i2c.py](../sw/tests/test_i2c.py) | I2C controller and target, with<br>slow edges and stretching | the limits of the<br>program, on both<br>sides | `pytest -q sw/tests/test_i2c.py` | not timed yet |
+| [test_i2c_family.py](../sw/tests/test_i2c_family.py) | I2C options | the same for every<br>option | `pytest -q sw/tests/test_i2c_family.py` | not timed yet |
+| [test_i2c_mon.py](../sw/tests/test_i2c_mon.py) | I2C monitor | the bus must be<br>identical without it | `pytest -q sw/tests/test_i2c_mon.py` | not timed yet |
+| [test_mon1.py](../sw/tests/test_mon1.py) | a monitor between two other<br>engines of the same chip | monitor and bus at<br>the same time | `pytest -q sw/tests/test_mon1.py` | not timed yet |
+| [test_monitor_host.py](../sw/tests/test_monitor_host.py) | the host's decoder of monitor<br>data | the second half of a<br>monitor | `pytest -q sw/tests/test_monitor_host.py` | not timed yet |
+| [test_bridge.py](../sw/tests/test_bridge.py) | UART to SPI and I2C to UART | the data never passes<br>through the host | `pytest -q sw/tests/test_bridge.py` | not timed yet |
+| [test_concurrent.py](../sw/tests/test_concurrent.py) | CAN and UART in one image | each pad must move as<br>in its own image | `pytest -q sw/tests/test_concurrent.py` | not timed yet |
+| [test_can.py](../sw/tests/test_can.py) | CAN 2.0A frames both ways, with<br>clock offset | the first protocol<br>that was not planned | `pytest -q sw/tests/test_can.py` | not timed yet |
+| [test_can2b.py](../sw/tests/test_can2b.py) | CAN 2.0B, all build options | extended frames and<br>resynchronisation | `pytest -q sw/tests/test_can2b.py` | not timed yet |
+| [test_usb.py](../sw/tests/test_usb.py) | USB low-speed device on the<br>line | the base of the USB<br>tests | `pytest -q sw/tests/test_usb.py` | not timed yet |
+| [test_usb_dev.py](../sw/tests/test_usb_dev.py) | USB device options | CRC5, reset<br>detection, power | `pytest -q sw/tests/test_usb_dev.py` | not timed yet |
+| [test_usb_edges.py](../sw/tests/test_usb_edges.py) | USB with slow edges and<br>crossover | real edges take 75 to<br>300 ns | `pytest -q sw/tests/test_usb_edges.py` | not timed yet |
+| [test_usb_enum.py](../sw/tests/test_usb_enum.py) | a whole enumeration over the<br>host link | what a PC does first | `pytest -q sw/tests/test_usb_enum.py` | not timed yet |
+| [test_usb_hc.py](../sw/tests/test_usb_hc.py) | USB host, also against our own<br>device | the other side of the<br>bus | `pytest -q sw/tests/test_usb_hc.py` | not timed yet |
+| [test_usb_sniff.py](../sw/tests/test_usb_sniff.py) | USB sniffer | a passive role | `pytest -q sw/tests/test_usb_sniff.py` | not timed yet |
+| [test_usb_tx.py](../sw/tests/test_usb_tx.py) | USB transmitter: handshakes,<br>data, turnaround | the answer has to<br>come in time | `pytest -q sw/tests/test_usb_tx.py` | not timed yet |
+| [test_eth.py](../sw/tests/test_eth.py) | RMII and MII from one engine,<br>measured | shows what is too<br>fast | `pytest -q sw/tests/test_eth.py` | not timed yet |
+| [test_eth_tx.py](../sw/tests/test_eth_tx.py) | 10BASE-T frames from memory<br>with their checksum | a frame that Linux<br>accepts | `pytest -q sw/tests/test_eth_tx.py` | not timed yet |
+| [test_eth_probe.py](../sw/tests/test_eth_probe.py) | 10BASE-T transmit without extra<br>hardware | the measurement<br>behind the receive<br>block | `pytest -q sw/tests/test_eth_probe.py` | not timed yet |
+| [test_eth_rx_model.py](../sw/tests/test_eth_rx_model.py) | the choices of the receive<br>decoder | made before the RTL | `pytest -q sw/tests/test_eth_rx_model.py` | not timed yet |
+| [test_eth_rx_stim.py](../sw/tests/test_eth_rx_stim.py) | the Ethernet test kit itself | a wrong kit would<br>accept a wrong<br>receiver | `pytest -q sw/tests/test_eth_rx_stim.py` | not timed yet |
+| [test_eth_rx_iss.py](../sw/tests/test_eth_rx_iss.py) | the simulator's Ethernet<br>receiver with line errors | the reference of the<br>RTL block | `pytest -q sw/tests/test_eth_rx_iss.py` | not timed yet |
+| [test_eth_rx_host.py](../sw/tests/test_eth_rx_host.py) | the host's ring of received<br>frames | slots are reused<br>under load | `pytest -q sw/tests/test_eth_rx_host.py` | not timed yet |
+| [test_eth_arp.py](../sw/tests/test_eth_arp.py) | a reply to ARP | the software of the<br>Linux test | `pytest -q sw/tests/test_eth_arp.py` | not timed yet |
+| [test_lp.py](../sw/tests/test_lp.py) | link pulses and autonegotiation<br>words | a link needs them<br>before any frame | `pytest -q sw/tests/test_lp.py` | not timed yet |
+| [test_mdio.py](../sw/tests/test_mdio.py) | MDIO controller and PHY<br>emulator | the set-up bus of an<br>Ethernet PHY | `pytest -q sw/tests/test_mdio.py` | not timed yet |
+| [test_crc32.py](../sw/tests/test_crc32.py) | CRC-32 against zlib | an outside reference | `pytest -q sw/tests/test_crc32.py` | not timed yet |
+| [test_jtag.py](../sw/tests/test_jtag.py) | JTAG controller and target | against a model of<br>the TAP states | `pytest -q sw/tests/test_jtag.py` | not timed yet |
+| [test_swd.py](../sw/tests/test_swd.py) | SWD host and target | against a model of<br>the debug port | `pytest -q sw/tests/test_swd.py` | not timed yet |
+| [test_swo.py](../sw/tests/test_swo.py) | trace output over UART and<br>Manchester | receive only | `pytest -q sw/tests/test_swo.py` | not timed yet |
+| [test_ps2.py](../sw/tests/test_ps2.py) | PS/2 device and host, keyboard<br>and mouse | both roles | `pytest -q sw/tests/test_ps2.py` | not timed yet |
+| [test_notdesigned.py](../sw/tests/test_notdesigned.py) | WS2812 and Manchester | the first two<br>programs outside the<br>plan | `pytest -q sw/tests/test_notdesigned.py` | not timed yet |
+| [test_measure.py](../sw/tests/test_measure.py) | meter and frequency programs | accuracy, limits,<br>glitches | `pytest -q sw/tests/test_measure.py` | not timed yet |
+| [test_measure_host.py](../sw/tests/test_measure_host.py) | the host side of these programs | units and overflow | `pytest -q sw/tests/test_measure_host.py` | not timed yet |
+| [test_margin.py](../sw/tests/test_margin.py) | the timing margin script at<br>known points | the script itself<br>must be right | `pytest -q sw/tests/test_margin.py` | not timed yet |
+| [test_faults.py](../sw/tests/test_faults.py) | each fault build: one fault, in<br>its place | the default build<br>must stay unchanged | `pytest -q sw/tests/test_faults.py` | not timed yet |
+| [test_ei1.py](../sw/tests/test_ei1.py) | random fault campaigns | every injected fault<br>is reported once | `pytest -q sw/tests/test_ei1.py` | not timed yet |
+| [test_extras_bus.py](../sw/tests/test_extras_bus.py) | DALI, CEC, SENT, Wiegand, I2S | programs added later,<br>against models | `pytest -q sw/tests/test_extras_bus.py` | not timed yet |
+| [test_extras_meas.py](../sw/tests/test_extras_meas.py) | PWM, servo, PPM, quadrature,<br>tachometer, HC-SR04 | the same | `pytest -q sw/tests/test_extras_meas.py` | not timed yet |
+| [test_extras_pulse.py](../sw/tests/test_extras_pulse.py) | DShot, SK6812, APA102, infrared | the same | `pytest -q sw/tests/test_extras_pulse.py` | not timed yet |
+| [test_extras_wire.py](../sw/tests/test_extras_wire.py) | 1-Wire, DHT22 | the same | `pytest -q sw/tests/test_extras_wire.py` | not timed yet |
+| [test_f11_audio.py](../sw/tests/test_f11_audio.py) | S/PDIF transmitter | the same | `pytest -q sw/tests/test_f11_audio.py` | not timed yet |
+| [test_f11_can.py](../sw/tests/test_f11_can.py) | CAN behind a transceiver with<br>delay | the same | `pytest -q sw/tests/test_f11_can.py` | not timed yet |
+| [test_f11_display.py](../sw/tests/test_f11_display.py) | TM1637, MAX7219 | the same | `pytest -q sw/tests/test_f11_display.py` | not timed yet |
+| [test_f11_encoder.py](../sw/tests/test_f11_encoder.py) | SSI and BiSS-C | the same | `pytest -q sw/tests/test_f11_encoder.py` | not timed yet |
+| [test_f11_j1850.py](../sw/tests/test_f11_j1850.py) | J1850 VPW and PWM | the same | `pytest -q sw/tests/test_f11_j1850.py` | not timed yet |
+| [test_f11_motion.py](../sw/tests/test_f11_motion.py) | step and direction | the same | `pytest -q sw/tests/test_f11_motion.py` | not timed yet |
+| [test_f11_profibus.py](../sw/tests/test_f11_profibus.py) | Profibus-DP UART layer | the same | `pytest -q sw/tests/test_f11_profibus.py` | not timed yet |
+| [test_f11_sd.py](../sw/tests/test_f11_sd.py) | SD card in SPI mode | the same | `pytest -q sw/tests/test_f11_sd.py` | not timed yet |
+| [test_f11_sensor.py](../sw/tests/test_f11_sensor.py) | HX711 | the same | `pytest -q sw/tests/test_f11_sensor.py` | not timed yet |
+| [test_f11_swim.py](../sw/tests/test_f11_swim.py) | SWIM | the same | `pytest -q sw/tests/test_f11_swim.py` | not timed yet |
+| [test_f11_updi.py](../sw/tests/test_f11_updi.py) | UPDI programmer and target | the same | `pytest -q sw/tests/test_f11_updi.py` | not timed yet |
+| [test_f12_dman.py](../sw/tests/test_f12_dman.py) | Differential Manchester | the same | `pytest -q sw/tests/test_f12_dman.py` | not timed yet |
+| [test_f12_eth.py](../sw/tests/test_f12_eth.py) | ARP and UDP frames over<br>10BASE-T and MII | the same | `pytest -q sw/tests/test_f12_eth.py` | not timed yet |
+| [test_f12_irig.py](../sw/tests/test_f12_irig.py) | IRIG-B | the same | `pytest -q sw/tests/test_f12_irig.py` | not timed yet |
+| [test_f12_ltc.py](../sw/tests/test_f12_ltc.py) | SMPTE LTC | the same | `pytest -q sw/tests/test_f12_ltc.py` | not timed yet |
+| [test_f12_psi5.py](../sw/tests/test_f12_psi5.py) | PSI5 | the same | `pytest -q sw/tests/test_f12_psi5.py` | not timed yet |
+| [test_f12_qspi.py](../sw/tests/test_f12_qspi.py) | quad flash read | the same | `pytest -q sw/tests/test_f12_qspi.py` | not timed yet |
+| [test_f12_sbus.py](../sw/tests/test_f12_sbus.py) | S.BUS | the same | `pytest -q sw/tests/test_f12_sbus.py` | not timed yet |
+| [test_f12_spdif.py](../sw/tests/test_f12_spdif.py) | S/PDIF receiver | the same | `pytest -q sw/tests/test_f12_spdif.py` | not timed yet |
+| [test_f12_spw.py](../sw/tests/test_f12_spw.py) | SpaceWire bits | the same | `pytest -q sw/tests/test_f12_spw.py` | not timed yet |
+| [test_f12_usbfs.py](../sw/tests/test_f12_usbfs.py) | USB full speed, measured only | shows why it does not<br>fit | `pytest -q sw/tests/test_f12_usbfs.py` | not timed yet |
+| [test_trial_tdm.py](../sw/tests/test_trial_tdm.py) | TDM audio | criteria 1 and 2 of<br>the flexibility trial | `pytest -q sw/tests/test_trial_tdm.py` | not timed yet |
+| [test_trial_lpc.py](../sw/tests/test_trial_lpc.py) | LPC | the same | `pytest -q sw/tests/test_trial_lpc.py` | not timed yet |
+| [test_trial_em4100.py](../sw/tests/test_trial_em4100.py) | EM4100 | the same | `pytest -q sw/tests/test_trial_em4100.py` | not timed yet |
+| [test_trial_qi.py](../sw/tests/test_trial_qi.py) | Qi backchannel | the same | `pytest -q sw/tests/test_trial_qi.py` | not timed yet |
+| [test_trial_maple.py](../sw/tests/test_trial_maple.py) | SEGA Maple | the same | `pytest -q sw/tests/test_trial_maple.py` | not timed yet |
+| [test_trial_joybus.py](../sw/tests/test_trial_joybus.py) | Joybus | the protocol added<br>after the freeze | `pytest -q sw/tests/test_trial_joybus.py` | not timed yet |
+| [test_trial_draw.py](../sw/tests/test_trial_draw.py) | the public draw and its pool | anyone can repeat it | `pytest -q sw/tests/test_trial_draw.py` | not timed yet |
+| [test_trial_template.py](../sw/tests/test_trial_template.py) | the template for a new protocol | a newcomer starts<br>with it | `pytest -q`<br>`sw/tests/test_trial_template.py` | not timed yet |
+| [test_header_words.py](../sw/tests/test_header_words.py) | the word count in every program<br>header | pages are written<br>from the headers | `pytest -q sw/tests/test_header_words.py` | not timed yet |
+| [test_cleo_sh.py](../sw/tests/test_cleo_sh.py) | the command line of cleo.sh and<br>the list of entry points | everything must be<br>reachable from one<br>script | `pytest -q sw/tests/test_cleo_sh.py` | not timed yet |
+| [test_doc_lint.py](../sw/tests/test_doc_lint.py) | the document check with a new<br>protocol in the tree | a reader's own<br>protocol must not<br>break it | `pytest -q sw/tests/test_doc_lint.py` | not timed yet |
+| [test_prompt_list.py](../sw/tests/test_prompt_list.py) | the public prompt list | it must not show<br>private text | `pytest -q sw/tests/test_prompt_list.py` | not timed yet |
 
 ## A second model, and the host code in MicroPython
 

@@ -66,7 +66,7 @@ jobs:
           docker buildx imagetools inspect $IMG:$TAG --raw | jq -r '.manifests[] | "\(.platform.architecture) \(.digest)"' | tee digests.txt
           { echo "### $IMG:$TAG"; echo '```'; cat digests.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
-  # section 1.2 of the guide from its git clone on, in the image of this run instead of the published one
+  # section 13.2 of the guide from its git clone on, in the image of this run instead of the published one
   docker:
     needs: index
     strategy:
@@ -86,7 +86,7 @@ jobs:
         run: |
           docker pull -q $IMG:$TAG-${{ matrix.arch }} && docker tag $IMG:$TAG-${{ matrix.arch }} $IMG:latest || docker build -t $IMG:latest .
       - name: the steps of the guide
-        run: scripts/guide_steps.sh 1.2 'git clone'
+        run: scripts/guide_steps.sh 13.2 'git clone'
       - name: summary
         if: always()
         run: |
@@ -122,7 +122,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: the steps of the guide
-        run: scripts/guide_steps.sh 1.6
+        run: scripts/guide_steps.sh 13.6
       - name: cleo.sh in that clone
         run: cd ~/guide/JS-PE && ./cleo.sh list && ./cleo.sh run-protocol
       - name: summary

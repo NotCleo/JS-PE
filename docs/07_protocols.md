@@ -105,6 +105,18 @@ All figures are from simulation. Each rate carries its source:
 - Each file starts with a header that states its words, clocks per bit, maximum rate, engines, pins, host stream format, events and timing assumptions.
 - The `.deadline` and `.assume` lines inside make the assembler check the timing claims.
 
+To use a row, here `uart_tx`:
+
+| You want to | Command, or column |
+|---|---|
+| assemble it, with another option | `./cleo.sh assemble uart_tx -D BAUD=115200`; the names are in the column Options |
+| see its pins move | `./cleo.sh simulate uart_tx --text Hi` |
+| run its tests, simulator and RTL | `./cleo.sh run-protocol PROTOCOL=uart_tx` |
+| run it next to another program | `./cleo.sh fit uart_tx spi_ctrl` |
+| connect it | the column Wiring, and every pad in [wiring 6](18_wiring.md#6-io-usage-per-protocol) |
+| change it in the browser | [the simulator](https://notcleo.github.io/cleo/sim/), "Add a program": every program is in its list |
+| write one like it | [first program in 15 minutes](../template/README.md#first-program-in-15-minutes) |
+
 | Protocol | Role | Program | Words | Engines | Max rate | Options (`-D`) | Tests | Demo | Wiring | Waveform | Trial |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | **[UART](#fam-uart)** | | | | | | | | | | | |

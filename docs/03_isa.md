@@ -621,7 +621,9 @@ The full reasoning is in [architecture 11](02_architecture.md#11-why-this-design
 
 Three programs, from an empty file to two engines that work together. Each step says what to type and what you should see.
 
-- You need the workspace of the [template guide](../template/README.md), sections 1 and 2.
+- New here: do the [first program in 15 minutes](../template/README.md#first-program-in-15-minutes) first. It runs the program of 14.1; this section explains every line of it.
+- You need `./cleo.sh setup`, then `. .venv/bin/activate` in each new shell.
+- The files are also in [template/first/](../template/first). To copy all of them: `mkdir -p build/tutorial && cp template/first/* build/tutorial/`.
 - Type every command in the top folder of the repository, with the environment active.
 - Save the files in `build/tutorial`. Git ignores that folder, and the last step deletes it.
 
@@ -693,7 +695,7 @@ send:   pull  S
 python3 sw/jspe_asm.py build/tutorial/hello.s -o build/tutorial/hello
 ```
 
-It prints one line, which says:
+It prints one line, which says (`./cleo.sh assemble` shows the same with the timing, and a hint after a typing error):
 
 - 8 words of the 512 are used, by one engine, and the timing check passed.
 - Three files are new: `hello.hex` (the words), `hello.bin` (what the host loads) and `hello.lst` (the listing).
@@ -1057,6 +1059,7 @@ rm -r build/tutorial
 ### 14.4 From here to a protocol of the repository
 
 - `python3 sw/trial/new_protocol.py --dry <name>` creates the program, a design page, a simulator test and an RTL test: [template guide, section 6](../template/README.md#6-write-your-own-protocol).
+- One file with every part that most programs use, explained by number: [the general template](../template/README.md#the-general-template).
 - Look for a program close to yours in [protocols](07_protocols.md) and start from it.
 
 ## 15. Common mistakes

@@ -155,6 +155,14 @@ Per program: [protocols 3](07_protocols.md#3-families).
 | ISS exact to the clock, written before the RTL | two CRC users in one image are found by a script, not<br>by the assembler |
 | each image carries its clock; the loader refuses a<br>mismatch | the RP2350 host code has run in MicroPython, but<br>only against simulations |
 
+Three known quirks of the two frozen tools, [jspe_asm.py](../sw/jspe_asm.py) and [jspe_iss.py](../sw/jspe_iss.py). They stay as they are, because every result was made with them:
+
+| Started directly | Use instead |
+|---|---|
+| `--help` or a wrong file name ends in a Python error, `FileNotFoundError` | `./cleo.sh assemble --help`, `./cleo.sh simulate --help` |
+| a typing error inside `loop { }`, such as `ot` for `out`, gives "only pin/shift instructions inside a loop" | `./cleo.sh assemble` adds the unknown word and a suggestion |
+| the result says "1 engines, 1 deadlines ok" | `./cleo.sh assemble` counts in words |
+
 - Of the 68 programs without a `.deadline`, 65 rely on the arming sweep of [test_sweep.py](../sw/tests/test_sweep.py) and [test_sweep_trial.py](../sw/tests/test_sweep_trial.py), and on lockstep tests.
 - The other 3 (2 bridges and `i2c_mon`) rely on their own ISS and lockstep tests only.
 

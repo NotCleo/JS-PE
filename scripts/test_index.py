@@ -58,7 +58,7 @@ def page():
             if not took:
                 if p not in t:
                     lost.append(p)
-                took = shown(t.get(p, 0))
+                took = shown(t[p]) if p in t else "not timed yet"
             m = os.path.splitext(os.path.basename(p))[0]
             md.append("| %s | %s | %s | %s | %s |" % (link(p), what, why, (cmd or how).format(m=m, f=p) if "<" not in (cmd or how) else cmd or how, took))
         md.append("")
@@ -119,12 +119,12 @@ def main():
         fetch(*(sys.argv[2:4] + [None, None])[:2])
     bad = faults()
     old, new, lost = render()
-    bad += ["%s has no time in %s: python3 scripts/test_index.py --fetch" % (p, TIMES) for p in lost]
     if "--check" in sys.argv:
         bad += [PAGE + " is old: python3 scripts/test_index.py --write"] if old != new else []
     elif old != new:
         open(PAGE, "w", encoding="utf-8").write(new)
-    print("\n".join("test_index: " + b for b in bad) or "test_index: %d files, each with a line" % sum(len(s[3]) for s in sections()))
+    print("\n".join("test_index: " + b for b in bad) or "test_index: %d files, each with a line%s" % (
+        sum(len(s[3]) for s in sections()), "; %d without a time yet: --fetch after their first run on main" % len(lost) if lost else ""))
     return bool(bad)
 
 

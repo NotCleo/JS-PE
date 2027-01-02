@@ -1,0 +1,10 @@
+name: hello
+clk_hz: 50000000
+programs:
+  - {file: hello.s, engines: [0]}
+stimulus:
+  - {at: 100, send: {e: 0, data: [0x48, 0x69]}}
+expect:
+  - {pad: "uo_out[0]", uart: {bit: 50}, data: [0x48, 0x69]}
+  - {clean: [ovr, late, trap]}
+timeout: 5000
