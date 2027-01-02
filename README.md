@@ -35,20 +35,20 @@ Team Iris: Amruth Ayaan Gulawani, Joel Dan Philip, Arya Thakkar.
 |---|---|---|
 | Write-up | The whole project in 15 minutes: idea, reasons, evidence, limits | [write-up](docs/01_writeup.md) |
 | Demo video | The chip's simulation at work, in two and a half minutes | [video](https://notcleo.github.io/cleo/gallery/#video) |
-| Simulator | Simulate any protocol in your browser: change I/O, speeds and modes, watch live waveforms and the terminal output | [open](https://notcleo.github.io/cleo/sim/), [source](simulator/README.md) |
+| Simulator | Simulate any protocol in your browser: change I/O, speeds and modes, watch live waveforms and terminal output | [open](https://notcleo.github.io/cleo/sim/), [source](simulator/README.md) |
 | Flexibility | Protocols the chip was not made for: one added after the freeze, five drawn at random | [demo](docs/05_demo_new_protocol.md), [trial](docs/06_flexibility_trial.md) |
 | Instruction set | Every instruction, guard and register; the card has them on two pages | [manual](docs/03_isa.md), [card](docs/03_isa_card.pdf) |
 | Architecture | Blocks, timing clock by clock, and the reason for each choice | [architecture](docs/02_architecture.md) |
 | Verification | Every method, its result and what it does not show | [verification](docs/10_verification.md) |
 | Test index | Every test file: what it checks, why, how to run it, how long it takes | [tests](docs/test_index.md), [proofs](formal/README.md) |
-| Write a program | From a clone to your own protocol in 15 minutes, with expected outputs | [guide](template/README.md) |
+| Programming | From a clone to your own protocol in 15 minutes, with expected outputs | [guide](template/README.md) |
 | Protocols | Every program: size, rate, options, tests, wiring | [list](docs/07_protocols.md), [wiring](docs/18_wiring.md) |
 | Several at once | Programs swapped while others run; what fits together | [demo](docs/08_demo_hotswap.md), [budgets](docs/09_budgets.md) |
 | Limits | What we do not claim, and why | [limits](docs/12_limits.md) |
 | AI usage | Who did what, tokens, where the models failed | [AI usage](docs/20_ai_usage.md) |
 | Implementation | Layout flow, settings, SRAM supply, sign-off reports | [flow](docs/14_implementation.md), [files](files/README.md) |
-| FPGA prototype | The same Verilog on a board: demos, two recorded runs, their limits | [fpga](fpga/README.md) |
-| Uses | Sensor, controller, monitor, bridge, fault injector; stock Linux drivers | [uses](docs/13_applications.md), [driver bench](docs/11_driver_bench.md) |
+| FPGA | A prototype, the same Verilog on a board: demos, two recorded runs, their limits | [fpga](fpga/README.md) |
+| Uses | Sensor, controller, monitor, bridge, fault injector; stock Linux drivers | [uses](docs/13_applications.md), [drivers](docs/11_driver_bench.md) |
 | Datasheet | The Tiny Tapeout page: pins and how to test the chip | [datasheet](docs/info.md) |
 | Website | All pages with search, a map of the project, drawings and waveforms | [website](https://notcleo.github.io/cleo/), [docs/](docs/README.md) |
 
@@ -328,7 +328,7 @@ IHP SG13 CMOS5L, 130 nm, 8x4 tiles. All tables come from the reports of the [fin
 - The design uses 41.1 % of the core. Our own limit was 60 %.
 - Flip-flops are mostly the engines: each keeps its waiting instruction, timer and shifter in its own registers.
 - The SRAM macro is 9 % of the used area and holds 512 words. In flip-flops, a quarter of the words took 3.6 times that area.
-- Timing repair buffers delay short paths so that hold is met; they are the third largest part.
+- The timing repair buffers are the third largest part. Part of them fix hold; none fixes setup.
 - Full breakdown: [docs/16_area.md](docs/16_area.md), by module and by block.
 
 ### Timing
