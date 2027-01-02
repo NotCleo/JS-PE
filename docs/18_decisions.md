@@ -5398,3 +5398,27 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Rejected: a flag that shortens texts in the simulation (the cause of the miss); a deeper recorder for both Cleos (block RAM for samples A does not need)
 - Cost: no chip change; more block RAM in the FPGA
 - Affects: D658
+
+### D661
+
+2027-01-02
+
+- Two runs of the FPGA prototype are published together: run 1 (rc2) with its failures in D3, D9 and the automatic self-test, run 2 (rc3) without one. A first run that is left out would hide what the simulation had missed.
+- The failures are in our test set-up: the RTL is the same in both runs, and the recorded pads equal the simulator in both. Causes and fixes: [fpga/README.md](../fpga/README.md#results-on-the-board).
+- The recordings are files of the release fpga-nexys-results, one archive per run. Git has their checksums, the tables and the replay reports in [fpga/board_runs/](../fpga/board_runs); `page_numbers.py` reads the numbers of the pages from there and stops if a replay has a FAIL.
+- fpga-nexys-v1 has the files of rc3, unchanged, so that the checksum of its bitstream is the one in the results.
+- The word for it is FPGA prototype: the function of the RTL, not a result of the chip.
+- Rejected: the recordings in git (120 MB unpacked); a new build for v1 (it would not be the one that ran); the results of D9 in run 1 counted as SKIP (the script said FAIL)
+- Cost: no chip change
+- Affects: D658, D660
+
+### D662
+
+2027-01-02
+
+- `doc_lint.py` fails on a merge conflict marker in any tracked text file, the frozen ones too. The job conflict_markers of the docs workflow runs the same rule on every push, and `make check` has it.
+- Reason: README.md on main had markers in its evidence table after a merge, and every check was green.
+- `=======` counts only on a line of its own: the reports under files/ have longer lines of equals signs.
+- Rejected: a second rule written in the workflow (two rules can differ); `git diff --check` (it sees only the lines of a change)
+- Cost: no chip change
+- Affects: D284

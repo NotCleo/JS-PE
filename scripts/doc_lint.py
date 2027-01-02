@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # I-11 doc lint: cited repo paths and run IDs exist, counts equal their sources, info.md follows HOSTIF 6, result tables
-# carry an "as of <commit>" stamp (not README and write-up: no commit, run or PR ids in their text), our team's decision count equals 18_decisions.md, every relative link of a tracked .md file resolves, the figures of README's small tables are on the pages they link, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in 23_log_index.md. usage: doc_lint.py [--runs] (--runs: check run IDs with gh). Exit 1 on any finding.
+# carry an "as of <commit>" stamp (not README and write-up: no commit, run or PR ids in their text), our team's decision count equals 18_decisions.md, every relative link of a tracked .md file resolves, the figures of README's small tables are on the pages they link, no tracked file has an em dash (outside NO_DASH_CHECK), no tracked .md file has a Mermaid block, no tracked doc names the private local files, every run id in docs/ is in 23_log_index.md, no tracked text file has a merge conflict marker. usage: doc_lint.py [--runs | --markers] (--runs: check run IDs with gh; --markers: only the conflict markers, a second, no packages needed). Exit 1 on any finding.
 import glob, os, re, subprocess, sys
 
 sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "sw", "trial"))
@@ -35,6 +35,7 @@ PRIVATE = ["docs/" + "inputs", "CLAUDE.local" + ".md", "submission_" + "answers"
 PRIVATE_OK = {PRIVATE[1]: {".claude/commands/phase1-distill.md", ".claude/commands/phase2a-arch.md", "docs/21_ai_usage.md", "docs/18_decisions.md"}}
 # frozen files, not edited for punctuation
 NO_DASH_CHECK = ("src/", "info.yaml", "sw/jspe_asm.py", "sw/jspe_iss.py", "sw/gen_isa.py", "docs/spec/isa.yaml", "LICENSE", "test/ihp_sram/", PROMPTS)
+MARKER = re.compile(rb"<{7}|>{7}|\|{7}(?: |\r?$)|={7}\r?$")  # |||||||: the common ancestor in the diff3 style
 RUN_ID = r"(?<![\d.])([45]\d{10})(?!\d|\.\d)"  # a full stop may follow
 
 
@@ -423,6 +424,18 @@ def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instea
         out += [f"{p}:{n}: em dash (U+2014)" for n, line in enumerate(data.split(b"\n"), 1) if b"\xe2\x80\x94" in line]
 
 
+def check_markers(out):  # D662: every tracked text file, the frozen ones too; "=======" counts only on a line of its own
+    ls = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout.split("\0")
+    n = 0
+    for p in filter(os.path.isfile, dict.fromkeys(ls)):  # git lists a file in conflict three times
+        data = open(p, "rb").read()
+        if b"\0" in data:
+            continue
+        n += 1
+        out += [f"{p}:{i}: merge conflict marker {line[:7].decode()}" for i, line in enumerate(data.split(b"\n"), 1) if MARKER.match(line)]
+    return n
+
+
 def check_units(out):  # D598: no table cell can break between a number and its unit, or inside a number
     for p in sorted(set(DOCS) - SKIP | {"docs/18_decisions.md"}):
         text = open(p, encoding="utf-8").read()
@@ -662,6 +675,10 @@ def check_stamps(out):
 
 def main():
     out = []
+    marked = check_markers(out)
+    if "--markers" in sys.argv:
+        print("\n".join(out + [f"conflict markers: {marked} text files, {len(out)} findings"]))
+        return 1 if out else 0
     texts = {p: read(p) for p in DOCS if p not in SKIP}
     for p, t in texts.items():
         check_paths(p, t, out)

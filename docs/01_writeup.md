@@ -144,7 +144,7 @@ These are the parts of the process we built for this project, or that go beyond 
 
 | Layer | Result | Source |
 |---|---|---|
-| Assembler and simulator tests | 4 337 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
+| Assembler and simulator tests | 4 338 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
 | Slow tests, 716 in the last full run | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151) |
 | RTL system tests against the simulator | 217 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979) |
 | RTL block tests | 65 pass | [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) |
@@ -170,7 +170,7 @@ These are the parts of the process we built for this project, or that go beyond 
 
 ## Limits
 
-- **Simulation, proof and layout analysis only.** The RP2350 code has run only against simulations, and no board or cable was involved.
+- **No result of the chip.** What we have is simulation, proof, layout analysis and the function of the RTL in an [FPGA prototype](../fpga/README.md#results-on-the-board). The RP2350 code has run only against simulations.
 - **Shared resources.** All engines share 512 words of memory and one CRC unit, so not every mix of programs fits.
 - **Speed.** USB full speed and RMII are out of reach, and 10BASE-T reception needs a 40 MHz clock.
 - **Programs are tested, not proven.** The proofs cover the hardware blocks. 68 programs have no `.deadline`.

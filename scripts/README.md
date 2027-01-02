@@ -12,7 +12,7 @@
 
 | Script | What it does | Called by |
 |---|---|---|
-| [doc_lint.py](doc_lint.py) | compares links, counts and tables in the documents with their sources | `make check`, docs workflow |
+| [doc_lint.py](doc_lint.py) | compares links, counts and tables in the documents with their sources; fails on a merge conflict marker in any tracked text file (`--markers`: only that) | `make check`, docs workflow |
 | [files_index.py](files_index.py) | writes the file list of [files/](../files/README.md) and the sizes in its folder guides | `make check`, docs workflow |
 | [fresh_clone_check.sh](fresh_clone_check.sh) | clones the repository, runs `make check` and the quick commands of the guide; `--remote [branch]` also reads the state of every workflow | by hand |
 | [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |

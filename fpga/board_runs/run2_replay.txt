@@ -1,0 +1,29 @@
+PASS demo00_a.csv: demo 0, 109 samples, 3 resets: all 24 outputs equal in 3315 clocks (0.07 ms); covers the whole demo
+PASS demo00_b.csv: demo 0, 4493 samples, 5 resets: all 24 outputs equal in 159931 clocks (3.20 ms); covers the whole demo
+PASS demo01_a.csv: demo 1, 1941 samples, 1 resets: all 24 outputs equal in 105870 clocks (2.12 ms); covers the whole demo
+PASS demo01_b.csv: demo 1, 1911 samples, 1 resets: all 24 outputs equal in 183750 clocks (3.67 ms); covers the whole demo
+PASS demo02_a.csv: demo 2, 4411 samples, 1 resets: all 24 outputs equal in 266008 clocks (5.32 ms); covers the whole demo
+PASS demo02_b.csv: demo 2, 5347 samples, 1 resets: all 24 outputs equal in 294905 clocks (5.90 ms); covers the whole demo
+PASS demo03_a.csv: demo 3, 26791 samples, 1 resets: all 24 outputs equal in 1182841 clocks (23.66 ms); covers the whole demo
+PASS demo03_b.csv: demo 3, 40606 samples, 1 resets: all 24 outputs equal in 1272487 clocks (25.45 ms); covers the whole demo
+not used demo04_a.csv: demo 4: this Cleo stays in reset
+PASS demo04_b.csv: demo 4, 17298 samples, 1 resets: all 24 outputs equal in 133265 clocks (2.67 ms); covers the whole demo
+PASS demo05_a.csv: demo 5, 6513 samples, 1 resets: all 24 outputs equal in 263396 clocks (5.27 ms); covers the whole demo
+PASS demo05_b.csv: demo 5, 9150 samples, 1 resets: all 24 outputs equal in 348952 clocks (6.98 ms); covers the whole demo
+PASS demo06_a.csv: demo 6, 2401 samples, 1 resets: all 24 outputs equal in 292868 clocks (5.86 ms); covers the whole demo
+PASS demo06_b.csv: demo 6, 5901 samples, 1 resets: all 24 outputs equal in 381944 clocks (7.64 ms); covers the whole demo
+PASS demo07_a.csv: demo 7, 6674 samples, 2 resets: all 24 outputs equal in 513732 clocks (10.27 ms); covers the whole demo
+PASS demo07_b.csv: demo 7, 3386 samples, 1 resets: all 24 outputs equal in 601776 clocks (12.04 ms); covers the whole demo
+not used demo08_a.csv: demo 8: this Cleo stays in reset
+PASS demo08_b.csv: demo 8, 65178 samples, 1 resets: all 24 outputs equal in 963719 clocks (19.27 ms); covers the first 20.9 ms of the demo
+PASS demo08_mid_b.csv: demo 8, 13.1 ms from 204.5 ms on: 638 I2S frames decoded, every sample is that of the tone; not replayed in the simulator
+not used demo09_a.csv: demo 9: this Cleo stays in reset
+PASS demo09_b.csv: demo 9, 2109 samples, 1 resets: all 24 outputs equal in 195569 clocks (3.91 ms); covers the whole demo
+not used demo10_a.csv: demo 10: this Cleo stays in reset
+PASS demo10_b.csv: demo 10, 2314 samples, 1 resets: all 24 outputs equal in 67076 clocks (1.34 ms); covers the whole demo
+not used demo11_a.csv: demo 11: this Cleo stays in reset
+PASS demo11_b.csv: demo 11, 4198 samples, 1 resets: all 24 outputs equal in 153520 clocks (3.07 ms); covers the whole demo
+PASS demo12_a.csv: demo 12, 32768 samples, 1 resets: all 24 outputs equal in 1506898 clocks (30.14 ms); covers the first 33.9 ms of the demo
+PASS demo12_b.csv: demo 12, 65178 samples, 1 resets: all 24 outputs equal in 2229041 clocks (44.58 ms); covers the first 46.4 ms of the demo
+PASS first_demo00_a.csv: demo 0, 109 samples, 3 resets: all 24 outputs equal in 3315 clocks (0.07 ms); covers the whole demo
+PASS first_demo00_b.csv: demo 0, 4493 samples, 5 resets: all 24 outputs equal in 159931 clocks (3.20 ms); covers the whole demo

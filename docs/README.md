@@ -3,7 +3,7 @@
 [Root README](../README.md) · [Start-here guide](../template/README.md)
 
 - Start with the [write-up](01_writeup.md) for the design in one read, or [info.md](info.md) for the datasheet.
-- Every number names its test or CI run. Every result says whether it is from simulation, proofs or the layout.
+- Every number names its test or CI run. Every result says whether it is from simulation, proofs, the layout or the FPGA prototype.
 - Every count and figure comes from [numbers.json](numbers.json), and the parts between `<!-- name:begin -->` and `<!-- name:end -->` are written by a script. Change the source, then run `./cleo.sh refresh-docs`.
 - `make check` refuses dead links, old counts and images that are too large.
 

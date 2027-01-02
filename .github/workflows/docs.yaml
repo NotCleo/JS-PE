@@ -59,6 +59,15 @@ jobs:
           docker run --rm --init --user "$(id -u):$(id -g)" -v "$PWD:/work" ghcr.io/notcleo/cleo:latest \
             bash -c 'pip install -q --disable-pip-version-check --require-hashes --no-build-isolation -r requirements.lock && ./cleo.sh demo-hotswap'
 
+  # D662: a marker that a merge left behind, in any tracked text file
+  conflict_markers:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - name: no merge conflict markers
+        run: python3 scripts/doc_lint.py --markers
+
   docs:
     runs-on: ubuntu-26.04
     timeout-minutes: 20

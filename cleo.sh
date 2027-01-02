@@ -42,7 +42,7 @@ tasks() { :
 # run sim               # 1.5 min   | docker       | the chip in your browser: builds the page of web/sim/ and serves it on PORT
 # run fpga              # 25 min    | python suite | the prototype on an FPGA board, simulated: pins, lint, proof of its memory, every demo (fpga/README.md)
 # run fpga-build        # 15 min    | python       | its Vivado project, bitstream and release files, needs Vivado 2023.2
-# run fpga-board        # not timed | python       | at the board, needs Vivado: ./cleo.sh fpga-board record, or check <captures> (fpga/steps.md)
+# run fpga-board        # 2 min     | python       | at the board, needs Vivado: ./cleo.sh fpga-board record, or check <captures> (fpga/steps.md)
 # run board             # 10 s      | python board | build the image of the example EXAMPLE, copy it to the demo board, run it (never run on a board yet)
 # == verification
 # run software          # 40 min    | python       | the tests of assembler, simulator and programs (SLOW=yes: the slow ones too, 2 h)
