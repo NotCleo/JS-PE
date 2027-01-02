@@ -81,9 +81,17 @@ def architecture():
     d.arrow([(200, 200), (200, 228), (680, 228), (680, 682), (696, 682)], "ret", badges=[(25, 2, "on", 0.62)])
     d.arrow([(838, 698), (856, 698), (856, 341), (840, 341)], "ctl", badges=[(27, 1, "on", 0.48)])
 
+    # what a line carries
+    for x, y, t, a in ((78, 234, "commands", "start"), (150, 239, "replies, ready", "start"), (400, 257, "pad settings", "start"), (400, 275, "flags", "start"), (340, 300, "16 levels", "start"),
+                       (604, 300, "levels, enables", "end"), (92, 409, "in", "start"), (168, 409, "out", "start"), (247, 352, "run, stop", "middle"), (231, 475, "bytes", "middle"),
+                       (660, 355, "flags", "middle"), (660, 463, "bits", "middle"), (348, 614, "request, grant", "start"), (438, 596, "read data, 16 bit", "start"),
+                       (560, 687, "frames", "start"), (108, 753, "address, data", "start"), (330, 745, "settings", "start")):
+        d.text(x, y, t, 11, a, color="muted")
     d.legend(866, [("ret", "Pins"), ("out", "Data"), ("ctl", "Control, flags"), ("mem", "Memory port"), ("badge", "Step"),
                    ("role:cleo", "Logic"), ("role:mem", "Memory"), ("role:host", "Chip pins")], gap=26)
-    d.steps(912, [
+    d.text(30, 894, "Notation: jspe_... is the Verilog module; x4 and x8 are copies; two arrow heads mean both directions.", 12)
+    d.text(30, 912, "The small grey text says what a line carries. The number on a line is its row in the list below.", 12)
+    d.steps(954, [
         ("Program load", [
             (1, "Input sync → Host link", "H_RX = ui_in[3]: the host's command bytes; not filtered"),
             (2, "Host link → Output routing", "H_TX = uo_out[4] and H_RDY = uo_out[5]: replies and ready, always driven"),

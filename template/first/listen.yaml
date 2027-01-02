@@ -1,0 +1,12 @@
+name: listen
+clk_hz: 50000000
+programs:
+  - {file: listen.s, engines: [1]}
+gpio: {rp: ["ui_in[7]"]}
+stimulus:
+  - {at: 200, partner: {model: uart, pin: "ui_in[7]", bit: 50, bytes: [0x43, 0x6C, 0x65, 0x6F]}}
+expect:
+  - {stream: {e: 1}, data: [0x43, 0x6C, 0x65, 0x6F]}
+  - {events: {e: 1}, data: []}
+  - {clean: [ovr, late, trap]}
+timeout: 5000

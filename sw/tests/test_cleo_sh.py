@@ -56,7 +56,7 @@ def test_list_shows_every_task_and_help_its_commands():
         assert re.search(r"(?m)^%s +\S" % t, out), t
 
 
-@pytest.mark.parametrize("task, text", [("run-protocol", "sw/jspe_asm.py"), ("setup", "This machine"), ("software", "make swtest"),
+@pytest.mark.parametrize("task, text", [("run-protocol", "scripts/program.py assemble"), ("setup", "This machine"), ("software", "make swtest"),
                                         ("netlist-test", "make gl-fetch"), ("board", "mpremote run"), ("everything", "make swtest-all")])
 def test_help_runs_nothing(task, text):
     rc, out = sh("help", task)
@@ -123,3 +123,26 @@ def test_shell_takes_a_command_line_or_words():
 def test_without_setup_it_names_the_command_and_ends_with_2(tmp_path):
     rc, out = sh("assemble", "--log", str(tmp_path), CLEO_VENV=str(tmp_path / "none"))
     assert rc == 2 and "Setup is missing" in out and "./cleo.sh setup" in out
+
+
+def test_assemble_and_simulate_take_a_program_and_explain_a_typing_error(tmp_path):
+    rc, out = sh("assemble", "--help")
+    assert rc == 0 and "-D NAME=value" in out and "Traceback" not in out
+    src = open(os.path.join(ROOT, "template/first/hello.s"), encoding="utf-8").read()
+    (tmp_path / "bad.s").write_text(src.replace("p0 <- out", "p0 <- ot"))
+    rc, out = sh("assemble", str(tmp_path / "bad.s"))
+    assert rc == 1 and "line 17: " in out and "did you mean 'out'?" in out and "Traceback" not in out
+    rc, out = sh("assemble", "uart_txx")
+    assert rc == 1 and "similar: uart_tx" in out
+    rc, out = sh("simulate", "template/first/hello.s", "template/first/listen.s", "--text", "Hi", "--wire", "uo0:ui7")
+    assert rc == 0 and "engine 1: 48 69 to the host; no error" in out and "_\u203e____\u203e__\u203e_\u203e_\u203e__\u203e_\u203e\u203e_\u203e\u203e" in out
+
+
+def test_help_names_every_flag_task_and_setting():
+    rc, out = sh("--help")
+    text = open(os.path.join(ROOT, "cleo.sh"), encoding="utf-8").read()
+    names = re.search(r'NAMES="([^"]+)"', text).group(1).split()
+    assert rc == 0 and [n for n in names if not re.search(r"(?m)^%s=" % n, out)] == []
+    assert all(f in out for f in ("--yes", "--dry-run", "--docker", "--setup", "--jobs", "--log", "--verbose", "--quiet", "--all"))
+    tasks = re.findall(r"(?m)^#? ?run (\S+) +#", text)
+    assert len(tasks) > 50 and [t for t in tasks if not re.search(r"(?m)^%s " % re.escape(t), out)] == []

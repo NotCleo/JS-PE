@@ -4,7 +4,8 @@ import sys
 
 if len(sys.argv) < 2:
     sys.argv.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import build, protocols, concepts, apps, verif, software, arch, ethernet, pinout, external, boards, readme, dg
+import build, overview, protocols, concepts, apps, verif, software, arch, ethernet, pinout, external, boards, readme, dg
+overview.build_all()
 arch.architecture()
 concepts.build_all()
 boards.demo_board()

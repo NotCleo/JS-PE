@@ -5433,3 +5433,37 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Rejected: a list "judge path" next to the old numbers (two orders in one index); new names for template/, files/ and docs/scenarios/ (many links from outside, little gain)
 - Cost: no chip change
 - Affects: D653, D656
+
+### D664
+
+2027-01-02
+
+- User request: one page lists every test file with what it checks, why, how to run it and its time, and a section "Not tested, and why": [test_index.md](test_index.md). `test_index.py --check` runs in CI and fails for a test file without a line.
+- The times come from CI: the workflows test and verify keep their result files, and `test_index.py --fetch` adds them up per file in [test_times.csv](ci/test_times.csv).
+- formal/README.md has one table with one row per block, written by `page_numbers.py` from the job files and RESULTS.md. Before, the sequencer's property files stood in a second table.
+- Rejected: the texts taken from the first comment of each file (they name plan items that a reader does not know); times from a laptop (they depend on what else runs)
+- Cost: no chip change
+- Affects: D538, D654
+
+### D665
+
+2027-01-02
+
+- User request: a newcomer writes, assembles, fits, simulates, tests and loads a program in 15 minutes, on one path: [first program](../template/README.md#first-program-in-15-minutes). `tutorial_check.py` runs its commands in CI and compares the output with the page.
+- `./cleo.sh assemble` and the new `./cleo.sh simulate` wrap the frozen assembler and simulator ([program.py](../scripts/program.py)): help text, a hint after a typing error, a picture of the pads. The quirks of the tools themselves are in the [limits](12_limits.md#firmware-and-toolchain).
+- The programs of the tutorial are files in [template/first/](../template/first), with a general template that shows every common part. The other ways to install moved to the end of the guide.
+- Rejected: a change to `jspe_asm.py` or `jspe_iss.py` (every result was made with them); a second tutorial page (the same facts twice)
+- Cost: no chip change
+- Affects: D602, D652
+
+### D666
+
+2027-01-02
+
+- User request: the README in a judge's reading order: what Cleo is, team and submission, layout, a table of references, introduction, program structure with a full template, flexibility, protocols, evidence as questions, area / timing / power, get started, repository, AI use.
+- The README has a six-block overview; the full block drawing with names on its lines stays in [architecture](02_architecture.md#2-data-paths). Five drawings are new ([overview.py](../diagrams/gen/overview.py)), five moved to the page whose text they explain.
+- The AI-use bullets, die and core size are generated. `tutorial_check.py` compares the template in the README with its file.
+- The terminal picture is a recording of a new Ubuntu container ([terminal.py](../scripts/diagrams/terminal.py)), an animated SVG drawn by our own script.
+- Rejected: a GIF (several MB, text not sharp); renaming more folders than `web/sim/` (every link and CI path changes; the README explains the names instead)
+- Cost: no chip change
+- Affects: D578, D581, D590, D663

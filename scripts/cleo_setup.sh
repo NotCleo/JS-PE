@@ -3,7 +3,7 @@
 # Versions, addresses and package names are in tools/setup.conf only. Keeps to bash 3.2.
 # Everything goes to .tools/ and .venv/, except packages of the system, which are shown and confirmed first.
 MANIFEST=$ROOT/tools/setup.conf TOOLS=$ROOT/.tools
-MANUAL="template/README.md section 1.6"
+MANUAL="template/README.md section 13.6"
 ALL_PARTS="system python suite sigrok docker hardcaml spice micropython board github"
 STANDARD="system python suite sigrok"
 

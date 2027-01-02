@@ -8,6 +8,13 @@ Joybus is the one-wire bus between an N64 or GameCube and its controllers. It wa
 - Everything here is simulation: the instruction-level simulator and the frozen RTL. No board and no console were used.
 - Replay it: `./cleo.sh demo-joybus`. The job `demo-joybus` of the [docs workflow](../.github/workflows/docs.yaml) does the same from a fresh checkout on every push.
 
+The steps, for any protocol:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s03_new_protocol.dark.svg">
+  <img alt="New protocol: template, your files, assembler, simulator test, RTL test, make check, gate level, demo board, with the way back after a failure" src="../diagrams/05_software/s03_new_protocol.light.svg">
+</picture>
+
 - [1. The protocol](#1-the-protocol)
 - [2. Make the files](#2-make-the-files)
 - [3. Write the program](#3-write-the-program)

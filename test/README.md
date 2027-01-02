@@ -23,7 +23,7 @@ Activate the Python environment first: `. .venv/bin/activate`. All commands star
 
 - `MEM=flop` on `make test` uses a small memory made of flip-flops instead of the SRAM.
 - Logs are in `test/last*.log`, and in `test/unit/last_*.log` for the blocks.
-- The netlist comes from a CI run: [guide, section 1.8](../template/README.md#18-gate-level-tests).
+- The netlist comes from a CI run: [guide, section 13.8](../template/README.md#138-gate-level-tests).
 
 ## Results
 

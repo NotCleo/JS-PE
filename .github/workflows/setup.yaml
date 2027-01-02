@@ -9,6 +9,10 @@ on:
       images:
         description: containers, a JSON list
         default: '["ubuntu:24.04", "ubuntu:22.04", "debian:12", "fedora:latest"]'
+      recording:
+        description: only record the terminal picture of the README (artifact get_started)
+        type: boolean
+        default: false
 
 concurrency:
   group: setup-${{ github.ref }}
@@ -22,7 +26,25 @@ defaults:
     shell: bash
 
 jobs:
+  recording:
+    if: inputs.recording
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/diagrams/terminal.py record && python3 scripts/diagrams/terminal.py draw
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: get_started
+          path: |
+            docs/images/get_started.*
+            build/failed.cast
+
   shellcheck:
+    if: ${{ !inputs.recording }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -36,6 +58,7 @@ jobs:
             bash cleo.sh list > /tmp/list; bash cleo.sh setup --dry-run; bash cleo.sh help run-protocol'
 
   fresh:
+    if: ${{ !inputs.recording }}
     strategy:
       fail-fast: false
       matrix:

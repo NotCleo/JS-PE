@@ -38,6 +38,7 @@ The numbers are the order in which a judge or a new reader is most likely to ope
 | 08 | [Demo: hot swap](08_demo_hotswap.md) | programs loaded, stopped and replaced while others run |
 | 09 | [Budgets](09_budgets.md) | what each program uses and [which pairs fit together](budget_pairs.csv) |
 | 10 | [Verification](10_verification.md) | [all methods in one table](10_verification.md#2-all-methods-in-one-table), results and gaps |
+| - | [Every test file](test_index.md) | what each test file checks, why, how to run it, how long it takes; what is not tested, and why |
 | 11 | [Driver bench](11_driver_bench.md) | stock Linux drivers and OpenOCD against a device with one fault, row by row |
 | 12 | [Limits](12_limits.md) | everything we do not claim, with the reason |
 | 13 | [Applications](13_applications.md) | what the chip is for: sensor, controller, monitor, bridge, fault injector |
@@ -71,7 +72,7 @@ The numbers are the order in which a judge or a new reader is most likely to ope
 |---|---|
 | [spec/](spec/README.md) | the specification the RTL was written from, and design notes |
 | [scenarios/](scenarios/README.md) | the 303 scenarios with cycle and power data |
-| [ci/](ci) | [runs.csv](ci/runs.csv), one row per CI run; [results.yaml](ci/results.yaml), the results that only a run can give; three charts |
+| [ci/](ci) | [runs.csv](ci/runs.csv), one row per CI run; [results.yaml](ci/results.yaml), the results that only a run can give; [test_files.txt](ci/test_files.txt) and [test_times.csv](ci/test_times.csv), the source of the [test index](test_index.md); three charts |
 | [trial_logs/](trial_logs/README.md) | output of the flexibility trial's local runs |
 | [ai/prompt-list/](ai/prompt-list/prompts.md) | the prompts and the set-up of Claude Code |
 | [history/](history/README.md) | architecture candidates, reviews, the second try of the memory macro |
@@ -85,6 +86,7 @@ The numbers are the order in which a judge or a new reader is most likely to ope
 | [images/margin_uart_rx_bit16.svg](images/margin_uart_rx_bit16.svg) | the same at 16 clocks per bit | verification |
 | [images/margin_spi_tgt.svg](images/margin_spi_tgt.svg) | SPI target, clock rate against set-up time | verification |
 | [images/joybus_rtl.svg](images/joybus_rtl.svg) | four commands and three replies, recorded from the RTL | demo of a new protocol |
+| [images/get_started.svg](images/get_started.svg), [images/get_started.cast](images/get_started.cast) | the terminal recording of [Get Started](../README.md#get-started) and its data | README |
 | [images/margin_can_rx.svg](images/margin_can_rx.svg) | CAN receiver, clock error against sync jump | verification |
 
 The drawings of the chip and the protocols are in [diagrams/](../diagrams/README.md).
@@ -112,7 +114,7 @@ The drawings of the chip and the protocols are in [diagrams/](../diagrams/README
 | Sign-off dossier | [files/](../files/README.md) | one folder per flow step, every file described |
 | Documents | [docs/](../docs), [datasheet](info.md), [write-up](01_writeup.md) | the pages above; the [CI run](24_log_index.md) behind each number |
 | Scripts | [scripts/](../scripts/README.md) | checks, reports and flow helpers, who calls each |
-| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 69 numbered diagrams; also schematics and wiring guides |
+| Diagrams and wiring guides | [diagrams/](../diagrams/README.md) | 74 numbered diagrams; also schematics and wiring guides |
 | Website | [notcleo.github.io/cleo](https://notcleo.github.io/cleo/) | these pages with search; [diagrams, waveforms and wiring guides](https://notcleo.github.io/cleo/gallery/) to browse |
 
 ## Guides of the folders

@@ -1,6 +1,6 @@
 # Diagrams
 
-This folder holds the drawings of the project. 69 numbered diagrams show how something runs: blocks, arrows, a step number on each arrow and the list of steps. The other folders hold schematics, wiring guides, the instruction formats and the layout.
+This folder holds the drawings of the project. 74 numbered diagrams show how something runs: blocks, arrows, a step number on each arrow and the list of steps. The other folders hold schematics, wiring guides, the instruction formats and the layout.
 
 - Every drawing is an SVG in a light and a dark version. A page of this repository shows the one that fits your GitHub theme.
 - The [website](https://notcleo.github.io/cleo/gallery/) shows them at full size.
@@ -22,6 +22,10 @@ When the chip helps, what is inside it, and how a program gets in and runs.
 
 | Diagram | What it shows | Files | Website |
 |---|---|---|---|
+| [overview](#cleo-in-six-blocks) | The chip in six blocks: start here | [light](01_concepts/overview.light.svg), [dark](01_concepts/overview.dark.svg) | [overview](https://notcleo.github.io/cleo/gallery/#overview) |
+| [instruction_time](#one-instruction-in-time-the-start-bit-of-a-uart) | An instruction waits, fires and is replaced, clock by clock | [light](01_concepts/instruction_time.light.svg), [dark](01_concepts/instruction_time.dark.svg) | [instruction_time](https://notcleo.github.io/cleo/gallery/#instruction_time) |
+| [reaction_time](#from-an-edge-on-one-pin-to-a-change-on-another) | From an input edge through the chip to an output edge | [light](01_concepts/reaction_time.light.svg), [dark](01_concepts/reaction_time.dark.svg) | [reaction_time](https://notcleo.github.io/cleo/gallery/#reaction_time) |
+| [memory_slots](#who-reads-the-program-memory-in-which-clock) | Which engine reads the program memory in which clock | [light](01_concepts/memory_slots.light.svg), [dark](01_concepts/memory_slots.dark.svg) | [memory_slots](https://notcleo.github.io/cleo/gallery/#memory_slots) |
 | [architecture](#cleo-architecture-blocks-and-connections-of-the-rtl) | Every block of the chip and the connections between them | [light](01_concepts/architecture.light.svg), [dark](01_concepts/architecture.dark.svg) | [architecture_diagram](https://notcleo.github.io/cleo/gallery/#architecture_diagram) |
 | [four_cases](#when-cleo-helps-hard-ip-and-physical-interface-present-or-missing) | Four boards, with and without the protocol block and the line parts | [light](01_concepts/four_cases.light.svg), [dark](01_concepts/four_cases.dark.svg) | [four_cases](https://notcleo.github.io/cleo/gallery/#four_cases) |
 | [hard_ip_setup](#hard-ip-mode-setup) | How a driver sets up a fixed protocol block | [light](01_concepts/hard_ip_setup.light.svg), [dark](01_concepts/hard_ip_setup.dark.svg) | [hard_ip_setup](https://notcleo.github.io/cleo/gallery/#hard_ip_setup) |
@@ -267,6 +271,7 @@ The placed chip and the pin headers of the demo board. [scripts/layout_map.py](.
 
 | Diagram | What it shows | Files | Website |
 |---|---|---|---|
+| [layout_flow](#from-verilog-to-the-layout) | The steps from Verilog to the layout, and the two files that Cleo changed | [light](09_layout/layout_flow.light.svg), [dark](09_layout/layout_flow.dark.svg) | [layout_flow](https://notcleo.github.io/cleo/gallery/#layout_flow) |
 | layout_map | The area of each block on the picture of the placed chip | [one picture](09_layout/layout_map.png) | [layout_map](https://notcleo.github.io/cleo/gallery/#layout_map) |
 | pmod_pins | Which bit is on which pin of the INPUT, BIDIR and OUTPUT headers | [light](09_layout/pmod_pins.light.svg), [dark](09_layout/pmod_pins.dark.svg) | [pmod_pins](https://notcleo.github.io/cleo/gallery/#pmod_pins) |
 
@@ -410,6 +415,127 @@ Which diagram shows which protocol, for every row of [07_protocols.md](../docs/0
 ## Steps of the numbered diagrams
 
 Each part has the drawing and its steps as a table. The table opens with a click.
+
+### Cleo in six blocks
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/overview.dark.svg">
+  <img alt="Cleo in six blocks" src="01_concepts/overview.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Host → Host link | the host sends the program, 3 pins in all, one of them for "ready" |
+| 2 | Host link → Memory | the loader writes the words while other engines may run |
+| 3 | Host link → Engine | start; the engine now works without the host |
+| 4 | Memory → Engine | the engine holds one instruction, guard : operation, and has the next one ready |
+| 5 | Pin plane → Engine | the event arrives, for example an edge: the guard is true |
+| 6 | Engine → Pin plane | the operation runs in that clock; an input edge moves an output 3 to 4 clocks later |
+| 7 | Host ↔ Engine | data bytes, in a queue for each engine and direction |
+| 8 | Pin plane → 10BASE-T | only for Ethernet: received frames go straight into the memory |
+
+</details>
+
+Sources: src/tt_um_notcleo_jspe.v; docs/02_architecture.md
+
+### One instruction in time: the start bit of a UART
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/instruction_time.dark.svg">
+  <img alt="One instruction in time: the start bit of a UART" src="01_concepts/instruction_time.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | The engine waits | it holds the whole instruction; nothing is fetched, nothing is polled |
+| 2 | Clock 0: the tick | the guard is true, and the operation p0 <- 0 runs in this clock |
+| 3 | Clock 2: the pin falls | always 2 clocks after the tick, so the bit has no jitter |
+| 4 | Clock 1: the next one waits | it was ready, so one clock is enough |
+| 5 | The one after it is fetched | a few clocks, when the engine's memory slot comes; a bit lasts 50 |
+| 6 | Clock 50, clock 52 | the next tick, and the pin follows after the same 2 clocks; this data bit is a 1 |
+
+</details>
+
+Sources: docs/03_isa.md section 10; template/first/hello.s
+
+### From an edge on one pin to a change on another
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/reaction_time.dark.svg">
+  <img alt="From an edge on one pin to a change on another" src="01_concepts/reaction_time.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | The pin rises | somewhere in clock 0: at its start it counts 4 clocks, at its end 3 |
+| 2 | First flip-flop | takes the level at the next clock edge |
+| 3 | Second flip-flop | the level is now safe to use; the engine sees the edge |
+| 4 | The guard fires | the operation runs in the same clock, without a fetch |
+| 5 | The output pin rises | one register in the engine, one at the pin. The input filter would add 2 clocks |
+
+</details>
+
+Sources: docs/03_isa.md section 10; docs/15_timing.md section 3
+
+### Who reads the program memory in which clock
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="01_concepts/memory_slots.dark.svg">
+  <img alt="Who reads the program memory in which clock" src="01_concepts/memory_slots.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Four engines | each has one clock in four. The next instruction is ready after 2 to 5 clocks |
+| 2 | Two engines | each reads twice as often, so shorter bits are possible |
+| 3 | One engine | the next instruction is always ready after 2 clocks |
+| 4 | A clock that is not used | goes to the host link, the Ethernet receiver or the memory feeder: programs are loaded while others run |
+| i | Fixed | an engine never takes the clock of another one, so its worst case does not depend on what the others do |
+
+</details>
+
+Sources: src/jspe_arb.v; docs/03_isa.md section 8; docs/15_timing.md section 3
+
+### From Verilog to the layout
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="09_layout/layout_flow.dark.svg">
+  <img alt="From Verilog to the layout" src="09_layout/layout_flow.light.svg">
+</picture>
+
+<details><summary>Steps as a table</summary>
+
+| Step | Where | What happens |
+|---|---|---|
+| 1 | Verilog → Synthesis | Yosys turns the RTL into standard cells |
+| 2 | Synthesis → Floorplan | the area of 8x4 tiles and the pin places come from Tiny Tapeout |
+| 3 | Floorplan → SRAM | the one macro has a fixed place at the edge |
+| 4 | SRAM → Power grid | our script connects the supply pins of the SRAM |
+| 5 | Power grid → Placement | rough places, repair buffers, then exact places |
+| 6 | Placement → Clock tree | one clock to every flip-flop |
+| 7 | Clock tree → Hold repair | buffers on paths that are too short |
+| 8 | Hold repair → Routing | global, then detailed |
+| 9 | Routing → Antennas, fill | diodes, then filler cells in the gaps |
+| 10 | Fill → Timing | wire resistance and capacitance, then the slow, typical and fast corner |
+| 11 | Timing → Netlist tests | every system test on the final netlist |
+| 12 | Netlist tests → Design rules | KLayout with the deck of the process |
+| 13 | Design rules → Layout = netlist | the drawn wires are the wires of the netlist |
+| 14 | Layout = netlist → GDS | the file for the manufacturer, after Tiny Tapeout's own checks |
+| a | src/config.json | clock period, density, repair margins, place of the SRAM |
+| b | src/pdn_cfg.tcl | the supply straps over the SRAM |
+| i | Numbers in the boxes | the folder of that step in files/, with its report |
+
+</details>
+
+Sources: docs/14_implementation.md section 2; src/config.json; src/pdn_cfg.tcl; files/README.md
 
 ### Cleo architecture: blocks and connections of the RTL
 

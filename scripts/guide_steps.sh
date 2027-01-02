@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the sh blocks of one part of template/README.md exactly as they stand there, in ~/guide, and stops at the first error.
 # The clone command gets the commit checked out here instead of GitHub's main. For CI: it changes the git settings of the user.
-# usage: scripts/guide_steps.sh <part, such as 1.2> [text: start at the block with it]
+# usage: scripts/guide_steps.sh <part, such as 13.2> [text: start at the block with it]
 set -euo pipefail
 [ -n "${CI:-}" ] || { echo "for CI only: it installs packages and changes git settings"; exit 1; }
 root=$(cd "$(dirname "$0")/.." && pwd)

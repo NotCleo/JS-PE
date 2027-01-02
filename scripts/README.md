@@ -22,6 +22,7 @@
 | [cleo_setup.sh](cleo_setup.sh) | finds out what the computer has and installs the rest, as listed in [setup.conf](../tools/setup.conf) | `./cleo.sh setup` |
 | [check_packages.py](check_packages.py) | compares the installed Python packages with requirements.lock | [cleo.sh](../cleo.sh), workspace_check.sh |
 | [budgets.py](budgets.py) | writes what every program uses, and which pairs fit, to [09_budgets.md](../docs/09_budgets.md) | `make check`, docs workflow, [cleo.sh](../cleo.sh) |
+| [program.py](program.py) | assembles a program, or runs it on the simulator and draws its pads; help text and hints for a typing error | `./cleo.sh assemble`, `./cleo.sh simulate` |
 | [fit.py](fit.py) | says whether a list of programs fits on the chip together, and why not | [cleo.sh](../cleo.sh), budgets.py |
 | [page_numbers.py](page_numbers.py) | writes [numbers.json](../docs/numbers.json) from the tests, proofs, programs and layout reports, then every count and figure on the pages; `--check` fails if one is stale | `./cleo.sh refresh-docs`, docs workflow, doc_lint.py |
 | [program_tests.py](program_tests.py) | finds the tests and the proof blocks of a program | [cleo.sh](../cleo.sh) |
@@ -43,6 +44,7 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 
 | Script | What it does | Called by |
 |---|---|---|
+| [diagrams/terminal.py](diagrams/terminal.py) | records the commands of [Get Started](../README.md#get-started) in a new Ubuntu container and draws the animated picture from the recording | by hand; needs Docker |
 | [diagrams/hotswap.py](diagrams/hotswap.py) | draws the timeline of the [hot-swap demo](../docs/08_demo_hotswap.md) from a run on the simulator, light and dark | by hand, `./cleo.sh demo-hotswap` |
 
 ## Tests on the RTL and the netlist
@@ -96,7 +98,8 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 | [scn_wave.py](scn_wave.py) | measures times in a recording | cycles.py |
 | [scn_calls.py](scn_calls.py) | traffic for scenarios that have no test of their own | cycles.py |
 | [scn_load.py](scn_load.py) | measures how long each program takes to load; `check` builds every program and scenario and finds two CRC users, code in the data region, open drain on `uo_out` and mixed clocks | cycles.py, `make check`, docs workflow |
-| [tutorial_check.py](tutorial_check.py) | runs the three programs of the [ISA tutorial](../docs/03_isa.md#14-write-your-own-program) as printed | `make check` |
+| [test_index.py](test_index.py) | writes the [index of every test file](../docs/test_index.md) from [test_files.txt](../docs/ci/test_files.txt); `--check` fails if a test file has no line, `--fetch` reads the times from CI | `make check`, docs workflow |
+| [tutorial_check.py](tutorial_check.py) | runs the [ISA tutorial](../docs/03_isa.md#14-write-your-own-program) and the [first program](../template/README.md#first-program-in-15-minutes) as printed and compares the output | `make check` |
 | [margin.py](margin.py) | finds how far a partner's timing may drift | `make margin` |
 
 ## Power

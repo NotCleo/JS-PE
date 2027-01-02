@@ -20,6 +20,13 @@ Everything here comes from the assembler and [scripts/fit.py](../scripts/fit.py)
 - **FITS**: the engines, words, pads and slots of each program, the options to assemble it with, and the pads that are left.
 - **DOES NOT FIT**: every reason, and the option that helps if there is one.
 
+Why the slots matter: an engine can fetch its next instruction only in its own clocks.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/memory_slots.dark.svg">
+  <img alt="Three slot maps over 8 clocks: four engines read every 4 clocks, two every 2, one every clock" src="../diagrams/01_concepts/memory_slots.light.svg">
+</picture>
+
 The checker moves programs to free engines and free addresses by itself. It does not move pads, because your wiring decides those. At the end it assembles the whole image, so each `.deadline` is checked in the slot map of the combination.
 
 | You want | Add |

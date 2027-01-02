@@ -15,8 +15,8 @@
   "from": "test functions in test/ and sw/tests/"
  },
  "tests": {
-  "value": 4338,
-  "shown": "4 338",
+  "value": 4340,
+  "shown": "4 340",
   "from": "test functions in test/ and sw/tests/"
  },
  "slow": {
@@ -175,8 +175,8 @@
   "from": "scripts/scn_load.py check"
  },
  "diagrams": {
-  "value": 69,
-  "shown": "69",
+  "value": 74,
+  "shown": "74",
   "from": "diagrams/README.md"
  },
  "instr": {
@@ -190,8 +190,8 @@
   "from": "sw/gen_isa.py --check"
  },
  "decisions": {
-  "value": 69,
-  "shown": "69",
+  "value": 72,
+  "shown": "72",
   "from": "docs/22_decisions.md, sections with 'user decision', 'user request' or 'approved'"
  },
  "sim_tests": {

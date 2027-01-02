@@ -47,12 +47,7 @@ The tools around the chip: an assembler that checks timing, a simulator that is 
 
 *The host stack. The RP2350 loads the image and moves bytes; the engines run the protocol (section 5).*
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s03_new_protocol.dark.svg">
-  <img alt="New protocol: template, your files, assembler, simulator test, RTL test, make check, gate level, demo board, with the way back after a failure" src="../diagrams/05_software/s03_new_protocol.light.svg">
-</picture>
-
-*A new protocol, from the template to the board (section 8).*
+The steps of a new protocol as a drawing: [start-here guide](../template/README.md#6-write-your-own-protocol).
 
 The steps as tables: [diagrams/README.md](../diagrams/README.md#steps-of-the-numbered-diagrams).
 
@@ -267,7 +262,7 @@ dune exec bin/generate.exe -- -o build all
 | [sdf_prep.py](../scripts/sdf_prep.py) | splits the SDF file for Icarus and generates the setup, hold and width checks |
 | [sigrok_run.py](../scripts/sigrok_run.py) | decodes recorded pads with sigrok-cli; writes the sigrok section of 10_verification.md (`make sigrok`) |
 | [test_summary.py](../scripts/test_summary.py) | short pass / fail summary of a cocotb run |
-| [tutorial_check.py](../scripts/tutorial_check.py) | runs the three programs of the [ISA tutorial](03_isa.md#14-write-your-own-program) exactly as printed |
+| [tutorial_check.py](../scripts/tutorial_check.py) | runs the [ISA tutorial](03_isa.md#14-write-your-own-program) and the [first program](../template/README.md#first-program-in-15-minutes) as printed and compares the output |
 | [usbip_cleo.py](../scripts/usbip_cleo.py) | USB/IP server that exports the USB device program running in the simulator |
 | [vcd_window.py](../scripts/vcd_window.py) | cuts a time window out of a VCD file |
 

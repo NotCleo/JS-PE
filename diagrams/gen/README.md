@@ -38,6 +38,7 @@ python3 diagrams/gen/check.py
 | [apps.py](apps.py) | 02_applications |
 | [protocols.py](protocols.py), [ethernet.py](ethernet.py) | 03_protocols |
 | [verif.py](verif.py) | 04_verification |
+| [overview.py](overview.py) | the six-block overview, one instruction, one reaction and the memory slots in time, the layout flow |
 | [software.py](software.py) | 05_software |
 | [boards.py](boards.py) | the demo board and the Ethernet Pmod |
 | [pinout.py](pinout.py) | the pins of the three Pmod headers |

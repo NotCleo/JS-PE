@@ -2,8 +2,8 @@
 
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
-- **Reachable: 145.** Everything meant for a user has a task: 81 scripts and board examples, 47 make targets, 17 workflows.
-- **Internal: 56.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
+- **Reachable: 147.** Everything meant for a user has a task: 81 scripts and board examples, 47 make targets, 17 workflows.
+- **Internal: 57.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
 
@@ -45,6 +45,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [scripts/doc_lint.py](../../scripts/doc_lint.py) | `docs` |
 | [scripts/equiv.py](../../scripts/equiv.py) | `equiv` |
 | [scripts/files_index.py](../../scripts/files_index.py) | `docs`, `refresh-docs` |
+| [scripts/program.py](../../scripts/program.py) | `assemble`, `simulate` |
 | [scripts/fit.py](../../scripts/fit.py) | `fit` |
 | [scripts/formal_prog.py](../../scripts/formal_prog.py) | `docs`, `refresh-docs` |
 | [scripts/fresh_clone_check.sh](../../scripts/fresh_clone_check.sh) | `fresh-clone` |
@@ -67,6 +68,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [scripts/repo_tree.py](../../scripts/repo_tree.py) | `refresh-docs` |
 | [scripts/scn_load.py](../../scripts/scn_load.py) | `docs` |
 | [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | `sigrok` |
+| [scripts/test_index.py](../../scripts/test_index.py) | `docs`, `refresh-docs` |
 | [scripts/tutorial_check.py](../../scripts/tutorial_check.py) | `docs` |
 | [scripts/usbip_cleo.py](../../scripts/usbip_cleo.py) | `interop` |
 | [scripts/workspace_check.sh](../../scripts/workspace_check.sh) | `check`, `check-full` |
@@ -173,6 +175,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 
 | Entry point | Why it has no task |
 |---|---|
+| [scripts/diagrams/terminal.py](../../scripts/diagrams/terminal.py) | run by hand after a change of Get Started in the README |
 | [.claude/hooks/no_pgrep_wait.sh](../../.claude/hooks/no_pgrep_wait.sh) | rule for the coding assistant |
 | [.devcontainer/post_create.sh](../../.devcontainer/post_create.sh) | first start of the dev container |
 | [diagrams/gen/build.py](../../diagrams/gen/build.py) | part of run.py |

@@ -123,6 +123,13 @@ Why not fewer than 4:
 | Next instruction after a fire, already prefetched | 1 clock | 20 ns |
 | Next instruction, fetch needed | 2 to 5 clocks with four engines, 2 clocks<br>for one engine alone | 40 to 100 ns |
 
+The first row, clock by clock:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/reaction_time.dark.svg">
+  <img alt="An input edge passes two flip-flops, fires the guard and changes the output pin 3 to 4 clocks later, with 5 numbered steps" src="../diagrams/01_concepts/reaction_time.light.svg">
+</picture>
+
 "Pad" is about 10 ns. The assembler checks the worst case of each path that has a `.deadline` ([instruction set section 8](03_isa.md#8-static-arming-bound)).
 
 ## 4. How timing was closed

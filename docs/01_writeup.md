@@ -22,6 +22,11 @@ The competition asks for an open-source chip that stands in for UART, SPI and I2
 - **An instruction waits for its event**, such as a pin edge, a timer tick or a byte from the host, and does the whole operation in the clock in which the event arrives.
 - **Reaction time.** The output pad follows an input edge after 3 to 4 clocks plus the pads, which is 70 to 90 ns at 50 MHz ([how it is counted](15_timing.md#3-reaction-times)).
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/03_protocols/how_a_protocol_runs.dark.svg">
+  <img alt="How a protocol runs on Cleo: the program, the engine, the pins and the host, with numbered steps" src="../diagrams/03_protocols/how_a_protocol_runs.light.svg">
+</picture>
+
 This is the complete default UART transmitter, 8 words ([uart_tx.s](spec/programs/uart_tx.s)):
 
 ```text
@@ -77,14 +82,20 @@ One protocol part is fixed hardware. At 10 Mbit/s and 40 MHz a bit lasts 4 clock
 
 ## Adding a new protocol
 
-Four commands go from a name to a program that runs on the RTL. The template starts as a working transmitter, so every step passes before you change a line ([guide, section 6](../template/README.md#6-write-your-own-protocol)).
+One command, `./cleo.sh new-protocol NEW=demo`, goes from a name to a program that runs on the RTL. These are its steps, after `./cleo.sh setup`. The template starts as a working transmitter, so every step passes before you change a line ([guide, section 6](../template/README.md#6-write-your-own-protocol)). A first program without any of this: [15 minutes](../template/README.md#first-program-in-15-minutes).
 
 ```sh
+. .venv/bin/activate
 python3 sw/trial/new_protocol.py --dry demo
 mkdir -p build && python3 sw/jspe_asm.py docs/spec/programs/demo.s -o build/demo
 JSPE_LINT=error python3 -m pytest -q sw/tests/test_trial_demo.py
 make test-par M=test_trial_demo J=1
 ```
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/05_software/s03_new_protocol.dark.svg">
+  <img alt="New protocol: template, your files, assembler, simulator test, RTL test, make check, gate level, demo board, with the way back after a failure" src="../diagrams/05_software/s03_new_protocol.light.svg">
+</picture>
 
 They write the program with a design note and two tests, assemble it with the deadline check, run it on the simulator, and run it on the RTL. On the untouched template the last three end with the assembler's `ok` for 8 words, 1 engine and 1 deadline, then `1 passed`, then `PASS: PASS 1, FAIL 0, SKIP 0 of 1`. The work is in the program and in a model of the partner; the RTL does not change.
 
@@ -95,7 +106,7 @@ An engine is only on time if its next instruction is already waiting when the ev
 The transmitter above has one such line, after the stop bit. Its listing, `build/demo.lst`, says the following; the original, [uart_tx.s](spec/programs/uart_tx.s), gives the same bound:
 
 ```text
-deadline demo.s:29  n=10 bound=10 path=tx
+deadline demo.s:33  n=10 bound=10 path=tx
 assume 005 armed >= 45 clk before it fires
 ```
 
@@ -142,9 +153,14 @@ These are the parts of the process we built for this project, or that go beyond 
 
 ## Verification evidence
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v24_overview.dark.svg">
+  <img alt="24 · Every method, by the layer it checks" src="../diagrams/04_verification/v24_overview.light.svg">
+</picture>
+
 | Layer | Result | Source |
 |---|---|---|
-| Assembler and simulator tests | 4 338 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
+| Assembler and simulator tests | 4 340 pass | [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) |
 | Slow tests, 716 in the last full run | all pass | [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151) |
 | RTL system tests against the simulator | 217 pass | [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979) |
 | RTL block tests | 65 pass | [test runs](https://github.com/NotCleo/JS-PE/actions/workflows/test.yaml?query=branch%3Amain+event%3Apush) |
@@ -180,7 +196,7 @@ Every limit with its reason, and what could still be fixed: [limits](12_limits.m
 
 ## AI use
 
-Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture, made 69 logged decisions and approved every merge; we read test results and reviews, not every line of RTL.
+Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture, made 72 logged decisions and approved every merge; we read test results and reviews, not every line of RTL.
 
 We therefore built the checks so that they do not rely on the model: the specification came first, bus models were written apart from the programs, proofs were tested with planted errors, and outside software served as a partner. The models still failed in ways that matter. One wrong diagnosis of the memory macro kept us on a quarter of the memory for nine days.
 

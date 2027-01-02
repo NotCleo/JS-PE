@@ -1,0 +1,12 @@
+name: sensor
+clk_hz: 50000000
+programs:
+  - {file: sensor.s, engines: [0, 1]}
+gpio: {pmod: ["uio[6]:od", "uio[5]:od"]}
+stimulus:
+  - {at: 3000, partner: {model: i2c_ctrl, id: master, pins: ["uio[6]:od", "uio[5]:od"], addr: 0x48, reg: 0x07, reads: 3, thigh: 250, tlow: 250}}
+expect:
+  - {partner: master, data: [0x19, 0x1A, 0x1B], slack: 4}
+  - {stream: {e: 0}, data: [0x07, 0x07, 0x07]}
+  - {clean: [ovr, trap]}
+timeout: 100000

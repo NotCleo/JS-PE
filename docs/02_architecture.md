@@ -32,6 +32,13 @@ Code identifiers use the prefix jspe_ (the project's working name); the chip is 
 - Nothing protocol-specific is in hardware: the hardware gives events, a timer, a shifter with taps, an ALU, pin actions and byte FIFOs to the host, and the program decides what a "bit", a "frame" or an "acknowledge" is.
 - The reaction from a pad edge to a pad change is 3–4 clk + pad (70–90 ns at 50 MHz) with no instruction fetch in between (ARCH 4.1, D081).
 
+The chip in six blocks; section 2 has every block and every line:
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/01_concepts/overview.dark.svg">
+  <img alt="Cleo in six blocks: host, host link, program memory, four engines, pin plane, your device, with the 10BASE-T receiver beside them; 8 numbered steps" src="../diagrams/01_concepts/overview.light.svg">
+</picture>
+
 ## 2. Data paths
 
 <picture>

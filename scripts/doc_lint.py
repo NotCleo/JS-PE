@@ -91,6 +91,19 @@ def collect(args, **env):
 PROGRAMS = ["uart_tx"]                                              # sections of RESULTS.md that are no RTL block
 
 
+def facts_formal():  # block -> (has a task a result other than PASS, properties, covers, (mutants tried, caught, equivalent)); "anchor": block -> #anchor
+    res = read("formal/RESULTS.md")
+    mut = {b: (int(t), int(c), int(e or 0)) for b, t, c, e in re.findall(r"(?m)^- (\w+): (\d+) tried, (\d+) caught(?:, \d+ survivors \((\d+) equivalent)?", res)}
+    out = {"anchor": {}}
+    for s in re.split(r"(?m)^## ", res)[1:]:
+        b, title = s.split()[0], s.split("\n")[0]
+        rows = [l for l in s.splitlines() if re.match(r"\| [ah]_\w+", l)]
+        covers = "\n".join(rows + [l for l in s.splitlines() if l.startswith("Other covers")])
+        out[b] = (any(set(l.split(" | ")[2].split()) != {"PASS"} for l in rows), len(rows), len(re.findall(r"\bc_\w+(?:\[\d+\])?@", covers)), mut[b])
+        out["anchor"][b] = re.sub(r"[^\w\- ]", "", title.lower()).replace(" ", "-")
+    return out
+
+
 def facts():
     f = {}
     res = read("formal/RESULTS.md")

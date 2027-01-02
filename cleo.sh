@@ -3,6 +3,7 @@
 #   ./cleo.sh setup                          installs what is missing on this computer
 #   ./cleo.sh <task> ... [NAME=value ...]    runs tasks, for example: ./cleo.sh run-protocol PROTOCOL=spi_ctrl
 #   ./cleo.sh list                           every task with its time; ./cleo.sh help <task> shows its commands without running them
+#   ./cleo.sh --help                         this text, every task and every setting
 #   ./cleo.sh                                runs the tasks that are switched on below
 #
 # Flags, anywhere on the line:
@@ -26,7 +27,8 @@ tasks() { :
 # run run-protocol      # 3 min     | python suite | assemble PROTOCOL with its timing result, then its simulator test and its RTL test
 # run everything        # 8 h       | python suite | the full local set, one after the other, with a table at the end
 # == protocols
-# run assemble          # 1 s       | python       | assemble PROTOCOL: its words, engines and deadlines
+# run assemble          # 1 s       | python       | assemble PROTOCOL, or your own file: ./cleo.sh assemble my.s (./cleo.sh assemble --help)
+# run simulate          # 1 s       | python       | run a program on the simulator and draw its pads: ./cleo.sh simulate my.s --text Hi (./cleo.sh simulate --help)
 # run new-protocol      # 30 s      | python suite | make the files of a new protocol called NEW, then assemble and test it
 # run fit               # 2 s       | python       | do these programs fit on the chip together: ./cleo.sh fit uart_tx uart_rx spi_ctrl (docs/09_budgets.md)
 # run budgets           # 30 s      | python       | write the tables of docs/09_budgets.md again after a change to a program
@@ -93,7 +95,7 @@ tasks() { :
 
 # =========================================== SETTINGS ==========================================
 PROTOCOL=uart_tx                    # a program of docs/spec/programs/, without .s
-NEW=myproto                         # the name of your own protocol: letters, digits and _
+NEW=demo                            # the name of your own protocol: letters, digits and _
 PROGRAMS="uart_tx uart_rx"          # what the task fit puts together: names of programs or paths of .s files
 SLOTS=                              # slot map for the task fit, such as 0,1,0,1; empty: the one the programs ask for
 SCENARIO=scenarios/uart_echo.yaml   # a file of scenarios/, or your own
@@ -253,7 +255,7 @@ setup_parts() {
 
 settings() {  # the settings a task reads
   case $1 in
-    assemble) echo PROTOCOL CLK_HZ ;;
+    assemble | simulate) echo PROTOCOL CLK_HZ ;;
     run-protocol | verify-existing) echo PROTOCOL BACKEND CLK_HZ J LOCK ;;
     new-protocol | verify-new) echo NEW BACKEND CLK_HZ J LOCK ;;
     fit) echo PROGRAMS SLOTS CLK_HZ ;;
@@ -294,12 +296,10 @@ program() {  # stop early if there is no such program; a dry run of a new one go
 assemble() {
   local d='' f=docs/spec/programs/$1.s
   if [ -n "$CLK_HZ" ]; then
-    if grep -q '^\.equ CLK_HZ' "$f" 2> /dev/null; then d="-D CLK_HZ=$CLK_HZ "; else say "$1.s has its times written in clocks: CLK_HZ is not used."; fi
+    if grep -q '^\.equ CLK_HZ' "$f" 2> /dev/null; then d=" --clk $CLK_HZ"; else say "$1.s has its times written in clocks: CLK_HZ is not used."; fi
   fi
   HINT="a missed deadline names the path that is too long: fewer instructions, a lower rate or more memory slots"
-  step "words, engines, and every deadline ok" "mkdir -p build && python3 sw/jspe_asm.py $d$f -o build/$1"
-  step "for each deadline n (allowed) and bound (worst case) in clocks, bound <= n" \
-    "grep -E '^(deadline|assume)' build/$1.lst || echo 'this program states no deadline'"
+  step "words, engines, and every deadline ok: the clocks needed are not more than the clocks allowed" "python3 scripts/program.py assemble $f$d"
 }
 
 simulator() {  # test files, slow: with the tests that take over 20 s
@@ -473,7 +473,7 @@ task_scenario() {
   fi
   step "one PASS line per expectation, then PASS and its name" "make scenario S=$s"
   [ "$BACKEND" = rtl ] || return 0
-  if grep -qE '^backends:.*\brtl\b' "$SCENARIO"; then
+  if ! grep -q '^backends:' "$SCENARIO" || grep -qE '^backends:.*\brtl\b' "$SCENARIO"; then
     [ -z "$VCD" ] || v=" VCD=$(printf %q "$VCD")"
     step "PASS 1, FAIL 0${v:+; the pads are in $VCD}" "make scenario S=$s BACKEND=rtl$v"
   else skip "the RTL run: the line backends of $SCENARIO does not list rtl"; fi
@@ -694,6 +694,12 @@ task_assemble() {
   say "The image is build/$PROTOCOL.bin, the listing build/$PROTOCOL.lst."
 }
 
+task_simulate() {
+  program "$PROTOCOL" "PROTOCOL is a file name in docs/spec/programs/ without .s"
+  HINT="./cleo.sh simulate --help lists what the command can do"
+  step "the pads that change, and what the host receives" "python3 scripts/program.py simulate $PROTOCOL --text Cleo${CLK_HZ:+ --clk $CLK_HZ}"
+}
+
 task_trial_draw() {
   local page=docs/06_flexibility_trial.md r s
   r=$(sed -nE 's/^- randomness `([0-9a-f]+)`$/\1/p' $page) s=$(sed -nE 's/^- signature `([0-9a-f]+)`$/\1/p' $page)
@@ -870,7 +876,7 @@ task_make() {
 
 task_docs() {
   HINT="the message names the page and what it differs from; ./cleo.sh refresh-docs writes them again"
-  step "each generated part equals its source" "python3 sw/gen_isa.py --check && python3 scripts/formal_prog.py --check && python3 scripts/isa_card.py --check && python3 scripts/tutorial_check.py && python3 scripts/files_index.py --check && python3 scripts/program_sizes.py --check && python3 scripts/ci_stats.py --check && python3 scripts/page_numbers.py --check"
+  step "each generated part equals its source" "python3 sw/gen_isa.py --check && python3 scripts/formal_prog.py --check && python3 scripts/isa_card.py --check && python3 scripts/tutorial_check.py && python3 scripts/files_index.py --check && python3 scripts/test_index.py --check && python3 scripts/program_sizes.py --check && python3 scripts/ci_stats.py --check && python3 scripts/page_numbers.py --check"
   step "every program and scenario builds" "python3 scripts/scn_load.py check"
   step "drawings and their templates" "python3 diagrams/gen/check.py && python3 diagrams/gen/check.py --templates"
   step "0 findings" "python3 scripts/doc_lint.py"
@@ -881,7 +887,7 @@ task_refresh_docs() {
   step "words of the proof of uart_tx.s" "python3 scripts/formal_prog.py"
   step "the instruction card" "python3 scripts/isa_card.py"
   step "sizes, load times and budgets" "python3 scripts/program_sizes.py && python3 scripts/budgets.py -j $J"
-  step "tables of the CI log, the folder tree and the index of files/" "python3 scripts/ci_stats.py --write && python3 scripts/repo_tree.py --write && python3 scripts/files_index.py --write"
+  step "tables of the CI log, the folder tree, the indexes of files/ and of the tests" "python3 scripts/ci_stats.py --write && python3 scripts/repo_tree.py --write && python3 scripts/files_index.py --write && python3 scripts/test_index.py --write"
   step "every number on the pages and in the drawings" "python3 scripts/page_numbers.py"
   step "the drawings" "python3 diagrams/gen/run.py && python3 scripts/mdblock.py --write diagrams/README.md"
   step "every number is current" "python3 scripts/page_numbers.py --check"
@@ -940,7 +946,21 @@ task_everything() {
 }
 
 # ---- command line
-usage() { sed -n '3,17s/^# \{0,1\}//p' "$SELF"; }
+usage() { sed -n '3,18s/^# \{0,1\}//p' "$SELF"; }
+
+everything_known() {  # --help: flags, tasks, settings
+  usage
+  list
+  printf '%sSETTINGS%s, NAME=value anywhere on the line, or changed in cleo.sh\n' "$BOLD" "$PLAIN"
+  sed -n '/^# =* SETTINGS =*$/,/^# =* end of the settings/p' "$SELF" | sed '1d;$d;s/ #/  /;s/^#  */  /'
+}
+
+tool() {  # assemble or simulate with its own arguments: scripts/program.py at once, without a log
+  colours; detect
+  [ "$ROUTE" != docker ] || in_image "${ORIG[@]}"
+  activate
+  cd "$CALLER" && exec python3 "$ROOT/scripts/program.py" "$@"
+}
 
 list() {
   local t bad=0
@@ -956,7 +976,7 @@ list() {
   done
   echo
   echo "python, suite, sigrok ... are parts of ./cleo.sh setup; a task offers to install what it needs."
-  echo; usage
+  echo
   return $bad
 }
 
@@ -1021,12 +1041,15 @@ while [ $# -gt 0 ]; do
           done
           set -- ${rest[@]+"${rest[@]}"}
           [ ${#FIT[@]} = 0 ] || PROGRAMS=${FIT[*]} ;;
+        assemble | simulate)  # a program or a flag of the tool comes next
+          if [ ${#QUEUE[@]} = 1 ] && [ $# -gt 0 ] && [ -z "$HELP" ] && ! is_task "$1" && [[ $1 != [A-Z]*=* ]] &&
+            ! in_list "$1" "--yes -y --dry-run -n --docker --setup --verbose -v --quiet -q --log --jobs -j" && [[ $1 != --log=* && $1 != --jobs=* ]]; then tool "$a" "$@"; fi ;;
         shell | make | fpga-board) REST=("$@"); set -- ;;  # the rest is the command
         setup) while [ $# -gt 0 ] && in_list "$1" "$ALL_PARTS"; do REST+=("$1"); shift; done ;; esac ;;
   esac
 done
-if [ -n "$LIST" ]; then list; exit; fi
-if [ -n "$HELP" ] && [ ${#QUEUE[@]} = 0 ]; then usage; exit; fi
+if [ -n "$LIST" ]; then list && usage; exit; fi
+if [ -n "$HELP" ] && [ ${#QUEUE[@]} = 0 ]; then everything_known; exit; fi
 
 run() { QUEUE+=("$1"); }
 if [ ${#QUEUE[@]} = 0 ]; then tasks; fi

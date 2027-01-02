@@ -30,10 +30,16 @@ What was checked, how, how to run it again, and what is still open.
 - [21. Host code under MicroPython](#21-host-code-under-micropython)
 - [22. Input edges one clock late](#22-input-edges-one-clock-late)
 
-- Results of the proofs: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`.
+- Every test file, with what it checks, why, how to run it and its time, and what is not tested: [test index](test_index.md).
+- Results of the proofs, one row per block: [formal](../formal/README.md#proof-blocks); each property: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`.
 - The CI runs behind the test counts: [counts and runs](25_misc.md#counts-and-runs).
 
 ## 1. Strategy in one paragraph
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v24_overview.dark.svg">
+  <img alt="24 · Every method, by the layer it checks" src="../diagrams/04_verification/v24_overview.light.svg">
+</picture>
 
 - A cycle-accurate Python ISS ([sw/jspe_iss.py](../sw/jspe_iss.py)) was written from the spec before any RTL and every program was proven on it against protocol models that share no code with it.
 - The RTL was then written to match the ISS clock for clock, and the top-level cocotb tests compare all 24 output pad bits against the ISS in every clock (lockstep) while independent bus models check the protocol on the pads.
@@ -58,7 +64,7 @@ Counts and runs: [misc](25_misc.md#counts-and-runs) and the [log index](24_log_i
 |---|---|---|---|---|
 | [Lint and structure](../diagrams/04_verification/v01_lint.light.svg) | clean Verilog; no<br>latches, loops or double<br>drivers | behaviour | clean, all RTL files, both memory builds | `make lint`, `make struct` |
 | [ISA consistency](../diagrams/04_verification/v02_isa_source.light.svg) | assembler, simulator and<br>RTL use the encodings of<br>isa.yaml | what an<br>instruction does | clean | `sw/gen_isa.py --check` |
-| [Simulator tests](../diagrams/04_verification/v03_iss_tests.light.svg) | every program meets its<br>protocol on [bus models](../sw/tests/models.py)<br>written from the<br>standards | the RTL | `make swtest`: 4 338 tests (all pass in the [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush); 716 slow ones pass in the last [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)); 112<br>programs | `make swtest`,<br>`make swtest-all` |
+| [Simulator tests](../diagrams/04_verification/v03_iss_tests.light.svg) | every program meets its<br>protocol on [bus models](../sw/tests/models.py)<br>written from the<br>standards | the RTL | `make swtest`: 4 340 tests (all pass in the [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush); 716 slow ones pass in the last [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)); 112<br>programs | `make swtest`,<br>`make swtest-all` |
 | [Bound sweep](../diagrams/04_verification/v04_bounds.light.svg) | the assembler's timing<br>bound is never too<br>short, for 4 slot maps<br>and 4 phases | paths that reach<br>no `.deadline` and<br>no sweep | 0 violations (D100); 118 `.deadline` checks in 44 programs, 104<br>programs swept | [test_bounds.py](../sw/tests/test_bounds.py),<br>[test_sweep.py](../sw/tests/test_sweep.py) |
 | Lint for reads before<br>writes | no program uses state<br>that nobody set | wrong values that<br>were set | clean in every simulator test | in `make swtest` |
 | [Block tests](../diagrams/04_verification/v05_block_tests.light.svg) | one block against its<br>spec, the engine against<br>the ISS | the joins between<br>blocks | 65 block tests pass, 9 blocks | `make unit-all`, [test/unit/](../test/unit) |
@@ -1040,13 +1046,6 @@ One drawing per method; the numbered steps are listed in [diagrams/README.md](..
 *14 · Netlist equivalence: the post-route netlist computes the RTL.*
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v15_signoff.dark.svg">
-  <img alt="15 · Physical sign-off: timing, layout checks, power" src="../diagrams/04_verification/v15_signoff.light.svg">
-</picture>
-
-*15 · Physical sign-off: timing, layout checks, power.*
-
-<picture>
   <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v16_power.dark.svg">
   <img alt="16 · Power from real workloads, and IR drop" src="../diagrams/04_verification/v16_power.light.svg">
 </picture>
@@ -1109,12 +1108,7 @@ One drawing per method; the numbered steps are listed in [diagrams/README.md](..
 
 *22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip.*
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../diagrams/04_verification/v24_overview.dark.svg">
-  <img alt="24 · Every method, by the layer it checks" src="../diagrams/04_verification/v24_overview.light.svg">
-</picture>
-
-*24 · Every method, by the layer it checks.*
+Every method by the layer it checks: [section 1](#1-strategy-in-one-paragraph). Timing, layout checks and power: [implementation](14_implementation.md#2-the-flow-step-by-step).
 
 ## 19. How verification grew
 

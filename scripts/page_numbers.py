@@ -19,7 +19,7 @@ from mdblock import fit_tables, marks, nb_tables
 OUT, RUNS, METRICS = "docs/numbers.json", "docs/ci/results.yaml", "files/06_FLOW_SCRIPTS/reports/metrics.json"
 # records of a day, a run or a design step keep the numbers of their day
 DATED = re.compile(r"^(docs/(ai|history|trial_logs|ci)/|docs/(22_decisions|23_bugs|21_story|24_log_index|25_misc)\.md|docs/spec/.*(_design|_review|_sweep|backlog|RESULTS)\.md"
-                   r"|docs/spec/(arch|verif_plan|requirements)\.md|\.claude/|CLAUDE\.md|PROGRESS\.md|files/(?!24_|README)|formal/|tools/driver_bench/runs\.md)")
+                   r"|docs/spec/(arch|verif_plan|requirements)\.md|\.claude/|CLAUDE\.md|PROGRESS\.md|files/(?!24_|README)|formal/(?!README)|tools/driver_bench/runs\.md)")
 CORNERS = [("slow", "nom_slow_1p08V_125C", "Slow, 1.08 V, 125 °C"), ("typ", "nom_typ_1p20V_25C", "Typical, 1.20 V, 25 °C"), ("fast", "nom_fast_1p32V_m40C", "Fast, 1.32 V, −40 °C")]
 
 # "{key}" is a number; a space also matches a no-break space, a line break or <br>. Applied to every page that is not dated, and to CODE.
@@ -82,7 +82,7 @@ Result: {gl} of {gl} pass
 all {programs} programs against
 all {programs} programs and
 of the {programs} programs
-**{programs} programs
+{programs} programs cover {rows} combinations
 | {programs} programs with design notes
 in our pages, {programs} programs and {rows} rows
 "{programs} programs against bus
@@ -241,6 +241,22 @@ def fpga_run(k):  # the table and the replay report of a run of the FPGA prototy
     return res, rep
 
 
+def ai_use(v):  # README: the short form of docs/20_ai_usage.md
+    page = doc_lint.read("docs/20_ai_usage.md")
+    n, _, out, _, _, total = re.search(r"\| \*\*All\*\* \| (\d+) \|" + r" ([\d,]+) \|" * 5, page).groups()
+    span = re.search(r"Covers (.*?);", page).group(1)
+    fails, false = re.search(r"The (\d+) most significant failures", page).group(1), re.search(r"(\w+) were false claims by the model", page).group(1).lower()
+    mio = lambda x: show(round(int(x.replace(",", "")) / 1e6))
+    return "\n".join((
+        "- **Written by Claude:** the RTL, the assembler and simulator, the programs, the tests, the proofs and the documents.",
+        "- **Decided by our team:** requirements, rules, the choice of architecture and the merges; [%s logged decisions](docs/20_ai_usage.md#4-decisions-by-our-team) are ours." % v["decisions"],
+        "- **How we checked it:** spec first, then a simulator, then RTL compared with it in every clock; bus models written apart from the programs; proofs tested with planted errors; outside software ([list](docs/20_ai_usage.md#2-how-the-results-were-checked)).",
+        "- **Amount:** %s sessions, %s million output tokens, %s million tokens in all, most of them the same context read again (%s, [by model](docs/20_ai_usage.md#3-tokens))." % (n, mio(out), mio(total), span),
+        "- **Where the models failed:** the %s most significant failures have their cause and fix; %s were false claims by a model ([table](docs/20_ai_usage.md#5-where-the-models-failed))." % (fails, false),
+        "- **Two examples:** skipped tests reported as passed (F10), and a prefetcher that grew until it broke 50 MHz (F02).",
+        "- **Prompts:** [as typed, phase by phase](docs/ai/prompt-list/prompts.md); the rules for the models: [CLAUDE.md](CLAUDE.md)."))
+
+
 def fpga_table(v):  # fpga/README.md: both runs in short, then result and recorded part of each demo
     out = ["| | Run 1, [rc2]({0}-v1-rc2) | Run 2, [rc3]({0}-v1-rc3) = [v1]({0}-v1) |".format("https://github.com/NotCleo/JS-PE/releases/tag/fpga-nexys"), "|---|---|---|"]
     rows, rec, bad = {}, {}, {}
@@ -287,6 +303,49 @@ def kinds():
             ("Clock buffers and inverters", get("clock_buffer", "clock_inverter")), ("Inverters and one buffer", get("inverter", "buffer")), ("Antenna cells", get("antenna_cell"))], get("fill_cell")
 
 
+# formal/README.md, one row per job: what its properties say. The files come from the job, the result from formal/RESULTS.md
+PROOFS = {
+    "alu": "every arithmetic instruction gives the result and the flags of the instruction set",
+    "arb": "one reader of the program memory at a time; an engine waits at most until its next slot",
+    "epins": "an engine sees the pin it asked for, and every edge once",
+    "eth_rx": "a received Ethernet frame is stored complete and in order, and is marked good only if it is",
+    "feed": "bytes from memory reach an engine once, in order, and none is lost",
+    "fifo": "no byte between host and engine is lost, repeated or reordered",
+    "lfsr": "each checksum step is right, and two engines do not disturb each other",
+    "link": "no host bytes, in any order or timing, put the chip in a forbidden state",
+    "mem": "a read returns the last word written",
+    "pins": "only the owner of a pad drives it",
+    "seq": "no event is lost, each instruction is ready in time, and each word is decoded as [isa.yaml](../docs/spec/isa.yaml) says",
+    "shift": "each bit is shifted once and counted once",
+    "sig": "a shared flag changes only by a set or a clear",
+    "timer": "every tick comes in its clock, and a bit rate does not drift",
+    "top": "after reset no pad drives before the host enables it, from any state at power-up",
+    "uart_tx": "every byte leaves the program [uart_tx.s](../docs/spec/programs/uart_tx.s) with the right bits, bit times and no gap (8N1, 11 clocks per bit)",
+}
+SEQ = {"dec": "decoder", "evt": "events", "fetch": "fetch", "wch": "watchers, trap, halt"}
+
+
+def proof_table():
+    jobs = {os.path.basename(p)[:-4] for p in glob.glob("formal/*.sby")} - {"equiv"}   # equiv compares two versions of the RTL: its own section
+    if jobs != set(PROOFS):
+        sys.exit("numbers: formal/ and PROOFS of scripts/page_numbers.py differ in %s" % sorted(jobs ^ set(PROOFS)))
+    f = doc_lint.facts_formal()
+    out, used = ["| Block | What it proves | Job | Property files | Mutants | Result |", "|---|---|---|---|---|---|"], set()
+    for b in sorted(jobs, key=lambda b: (b in doc_lint.PROGRAMS, b)):
+        props = [x for x in re.findall(r"(?m)^(fv_\w+\.v)$", open("formal/%s.sby" % b).read()) if x.startswith("fv_" + b)]
+        used |= set(props)
+        if not props or not os.path.exists("formal/mutants/%s.yaml" % b):
+            sys.exit("numbers: formal/%s.sby names no property file, or it has no list of mutants" % b)
+        bad, n, c, (t, k, e) = f[b]
+        out.append("| %s | %s | [%s.sby](%s.sby) | %s | [%s.yaml](mutants/%s.yaml) | %s |" % ("`%s`, a program" % b if b in doc_lint.PROGRAMS else "`%s`" % b, PROOFS[b], b, b,
+            "<br>".join("[%s](%s)%s" % (x, x, ": " + SEQ[x[7:-2]] if b == "seq" else "") for x in sorted(props)), b, b,
+            "[%s](RESULTS.md#%s): %d %s, %d covers; %d of %d mutants caught%s" % ("FAIL" if bad else "PASS", f["anchor"][b], n, "property" if n == 1 else "properties", c, k, t, ", %d equivalent" % e if e else "")))
+    lost = {os.path.basename(p) for p in glob.glob("formal/fv_*.v")} - used - {"fv_equiv.v", "fv_sram.v"}
+    if lost:
+        sys.exit("numbers: no job in formal/ uses %s" % sorted(lost))
+    return "\n".join(out)
+
+
 def blocks(n):  # the tables that are written whole: (file, name of the block, text)
     v = {k: x["shown"] for k, x in n.items()}
     m = json.load(open(METRICS))
@@ -307,7 +366,7 @@ def blocks(n):  # the tables that are written whole: (file, name of the block, t
         "| Wire | %s µm in total, longest net %s µm, %s vias |" % (v["wire"], v["wire_max"], v["vias"])])
     by = {k: x for k, x in kind}
     share = lambda x: "%.1f %%" % (100 * x / m["design__core__area"])
-    area = "| Area | Cells | Area | Share of the core |\n|---|---|---|---|\n" + "| Die, 8x4 tiles | - | %s µm² | - |\n| Core | - | %s µm² | 100 %% |\n" % (v["die"], v["core"]) + "".join(
+    area = "- Die: 8x4 tiles, %s = %s µm².\n- Core, the part that cells may use: %s µm² = 100 %% in the table.\n\n| Area | Cells | Area | Share of the core |\n|---|---|---|---|\n" % (die, v["die"], v["core"]) + "".join(
         "| %s | %s | %s µm² | %s |\n" % (t, show(by[k][0]), show(by[k][1]), share(by[k][1])) for t, k in
         (("Logic", "Logic, more than one input"), ("Flip-flops", "Flip-flops"), ("Timing repair buffers", "Timing repair buffers"), ("Clock tree", "Clock buffers and inverters"))) + \
         "| Inverters, antenna cells | %s | %s µm² | %s |\n" % tuple([show(by["Inverters and one buffer"][0] + by["Antenna cells"][0]), show(by["Inverters and one buffer"][1] + by["Antenna cells"][1]),
@@ -325,7 +384,7 @@ def blocks(n):  # the tables that are written whole: (file, name of the block, t
         "\n| Drop on the supply wires, at %s mA | VPWR | VGND | Both at one cell | Of 1.2 V |\n|---|---|---|---|---|\n| Fed as on the chip, by Tiny Tapeout's straps | %s mV | %s mV | %s mV | %.2f %% |\n| Worst case, fed at one die edge only | %s mV | %s mV | %s mV | %.2f %% |" % (
         v["i_flow"], v["ir_vpwr"], v["ir_vgnd"], v["ir_both"], float(v["ir_both"]) / 12, v["ir_edge_vpwr"], v["ir_edge_vgnd"], v["ir_edge_both"], float(v["ir_edge_both"]) / 12)
     return [("docs/16_area.md", "area-result", result), ("docs/16_area.md", "area-kinds", cells), ("docs/15_timing.md", "slack", slack),
-            ("fpga/README.md", "fpga-runs", fpga_table(v)), ("README.md", "area", area), ("README.md", "timing", timing), ("README.md", "power", power)]
+            ("fpga/README.md", "fpga-runs", fpga_table(v)), ("formal/README.md", "formal-blocks", proof_table()), ("README.md", "area", area), ("README.md", "timing", timing), ("README.md", "power", power), ("README.md", "ai-use", ai_use(v))]
 
 
 GAP = "(?:[ \u00a0]|<br>|\n(?:  )?)"
