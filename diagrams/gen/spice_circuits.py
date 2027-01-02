@@ -1,6 +1,6 @@
-# The external circuits of docs/07_wiring.md as data for spice.py: parts, stimulus, measurements, expected values and reasons.
+# The external circuits of docs/18_wiring.md as data for spice.py: parts, stimulus, measurements, expected values and reasons.
 # The expected values are computed here by hand formulas, not by a simulator. Model of a Cleo pad: 3.3 V behind {Rpad}, the
-# resistance of the 30 mA pad cell of the IHP library: 53 ohm typical, 82 ohm slow, 37 ohm fast (docs/07_wiring.md 1.1).
+# resistance of the 30 mA pad cell of the IHP library: 53 ohm typical, 82 ohm slow, 37 ohm fast (docs/18_wiring.md 1.1).
 from math import exp, log, sqrt
 
 RTYP, RSLOW, RFAST = 53, 82, 37

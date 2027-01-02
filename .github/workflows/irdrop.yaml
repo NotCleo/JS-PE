@@ -1,5 +1,5 @@
 name: irdrop
-# IR drop of the final layout with OpenROAD's power-grid analysis, fed at the straps of the chip (docs/15_power.md)
+# IR drop of the final layout with OpenROAD's power-grid analysis, fed at the straps of the chip (docs/17_power.md)
 on:
   push:
     branches: ['**']

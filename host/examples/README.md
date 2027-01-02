@@ -1,6 +1,6 @@
 # Host examples
 
-[Root README](../../README.md) · [Start-here guide](../../template/README.md#9-the-board) · [architecture 10](../../docs/03_architecture.md#10-host-link-chip-side) · [wiring](../../docs/07_wiring.md)
+[Root README](../../README.md) · [Start-here guide](../../template/README.md#9-the-board) · [architecture 10](../../docs/02_architecture.md#10-host-link-chip-side) · [wiring](../../docs/18_wiring.md)
 
 - MicroPython for the RP2350 on the Tiny Tapeout demo board. Each file's header gives the assembler command, the wiring and what it prints.
 - Copy the `.bin`, `host/jspe.py` (and `host/eth.py` for Ethernet) to the board, then `mpremote run host/examples/<file>`.
@@ -16,7 +16,7 @@
 | [usb_hid.py](usb_hid.py) | `usb_ls.s` | USB low-speed HID device | see the file header |
 | [can.py](can.py) | `can.s` (or `can2b.s`) | one frame sent and one received at 250 kbit/s, PIO partner | pull-up (internal one works) |
 | [eth_arp.py](eth_arp.py) | `eth_tx.s`, RX block | ARP request sent and a frame read back | none with `LOOP = 1`; Ethernet Pmod with `LOOP = 0` |
-| [joybus.py](joybus.py) | `joybus_dev.s` | the chip is a game controller, the host sends the buttons ([how it was made](../../docs/10_demo_new_protocol.md)) | console or a stand-in, pull-up |
+| [joybus.py](joybus.py) | `joybus_dev.s` | the chip is a game controller, the host sends the buttons ([how it was made](../../docs/05_demo_new_protocol.md)) | console or a stand-in, pull-up |
 | [tt_demoboard/cleo_uart_echo.py](tt_demoboard/cleo_uart_echo.py) | `uart_tx.s`, `uart_rx.s` | UART echo with the RP2350's UART0 ([guide](../../template/README.md#9-the-board)) | none |
 
 ## Start-up order

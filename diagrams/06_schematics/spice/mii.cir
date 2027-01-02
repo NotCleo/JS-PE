@@ -1,6 +1,6 @@
 * MII: pull-down on TX_EN
 * Does the PHY see no frame while the pads are released?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b mii.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b mii.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 Vg g 0 PULSE(3.3 0 300n 1n 1n 1 2)

@@ -1,6 +1,6 @@
 * USB low-speed device: pull-up, series resistors and edge capacitors
 * Is the device detected, and are the edges inside 75 to 300 ns?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b usb_dev.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b usb_dev.cir
 * Cleo pad: typical 53, slow 82, fast 37 ohm
 .param Rpad=53
 .param Cl=200p

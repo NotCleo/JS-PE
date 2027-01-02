@@ -85,13 +85,13 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [tools/driver_bench/clean.sh](../../tools/driver_bench/clean.sh) | `driver-bench` |
 | [tools/driver_bench/run.sh](../../tools/driver_bench/run.sh) | `driver-bench` |
 | [tools/install_oss_cad.sh](../../tools/install_oss_cad.sh) | `setup` |
-| [web/sim/build.sh](../../web/sim/build.sh) | `sim` |
-| [web/sim/serve.py](../../web/sim/serve.py) | `sim` |
-| [web/sim/test/pages.py](../../web/sim/test/pages.py) | `sim-check` |
-| [web/sim/test/parts.sh](../../web/sim/test/parts.sh) | `sim-check` |
-| [web/sim/test/ram.sh](../../web/sim/test/ram.sh) | `sim-check` |
-| [web/sim/test/record.sh](../../web/sim/test/record.sh) | `sim-check` |
-| [web/sim/test/replay.sh](../../web/sim/test/replay.sh) | `sim-check` |
+| [simulator/build.sh](../../simulator/build.sh) | `sim` |
+| [simulator/serve.py](../../simulator/serve.py) | `sim` |
+| [simulator/test/pages.py](../../simulator/test/pages.py) | `sim-check` |
+| [simulator/test/parts.sh](../../simulator/test/parts.sh) | `sim-check` |
+| [simulator/test/ram.sh](../../simulator/test/ram.sh) | `sim-check` |
+| [simulator/test/record.sh](../../simulator/test/record.sh) | `sim-check` |
+| [simulator/test/replay.sh](../../simulator/test/replay.sh) | `sim-check` |
 
 ## Make targets
 
@@ -224,8 +224,8 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 | [tools/driver_bench/repro/swd_wait.py](../../tools/driver_bench/repro/swd_wait.py) | part of `driver-bench FAULTS=repro` |
 | [tools/driver_bench/repro/usb_zero.py](../../tools/driver_bench/repro/usb_zero.py) | part of `driver-bench FAULTS=repro` |
 | [tools/fetch.sh](../../tools/fetch.sh) | part of `setup` |
-| [web/sim/examples.py](../../web/sim/examples.py) | part of web/sim/build.sh |
-| [web/sim/library.py](../../web/sim/library.py) | part of web/sim/build.sh |
-| [web/sim/test/pack.py](../../web/sim/test/pack.py) | part of web/sim/test/record.sh |
-| [web/sim/test/parts_ref.py](../../web/sim/test/parts_ref.py) | part of web/sim/test/parts.sh |
+| [simulator/examples.py](../../simulator/examples.py) | part of simulator/build.sh |
+| [simulator/library.py](../../simulator/library.py) | part of simulator/build.sh |
+| [simulator/test/pack.py](../../simulator/test/pack.py) | part of simulator/test/record.sh |
+| [simulator/test/parts_ref.py](../../simulator/test/parts_ref.py) | part of simulator/test/parts.sh |
 | `venv-check` | part of other targets: is `.venv` active |

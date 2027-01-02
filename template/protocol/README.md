@@ -21,7 +21,7 @@ Answer these before writing code; each answer becomes a line of the program or o
 |---|---|
 | Wire format | levels, idle state, bit order, bit time and its tolerance, with the section of the specification |
 | Pins and engines | which pad is p0, p1, ...; push-pull or open drain; one engine or two |
-| Budget | memory words, FIFO use, clock; what it must run next to ([what the others use](../../docs/12_budgets.md)) |
+| Budget | memory words, FIFO use, clock; what it must run next to ([what the others use](../../docs/09_budgets.md)) |
 | Program | clocks per bit at 50 MHz; what must happen between two edges, and how long it may take |
 | Tests | what the partner sends and must receive, including one error case |
 
@@ -58,7 +58,7 @@ tx:     pull  S                 ; byte into the shifter
 | To get | Change |
 |---|---|
 | another bit rate | `BIT`, or compute it from `CLK_HZ` and `BAUD` as [uart_tx.s](../../docs/spec/programs/uart_tx.s) does |
-| MSB first, another word length | the SHCFG value ([fields](../../docs/04_isa.md#6-configuration-registers)) |
+| MSB first, another word length | the SHCFG value ([fields](../../docs/03_isa.md#6-configuration-registers)) |
 | a receiver | wait for `@fall p0`, then sample with `@tock : shin` in the middle of each bit; see [uart_rx.s](../../docs/spec/programs/uart_rx.s) |
 | a clocked protocol | two pins in one instruction, `p0 <- 1, p1 <- out`; see [spi_ctrl.s](../../docs/spec/programs/spi_ctrl.s) |
 | a bus that several devices pull low | `od` pads: `pK <- 0` pulls low, `pK <- 1` lets go; see [i2c_ctrl.s](../../docs/spec/programs/i2c_ctrl.s) |

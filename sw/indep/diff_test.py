@@ -43,7 +43,7 @@ def enc(name, **f):
     return w
 
 
-# differences between chip and documents that are written down (docs/19_bugs.md); the model
+# differences between chip and documents that are written down (docs/23_bugs.md); the model
 # follows the chip there so that the comparison can go on behind them
 KNOWN = ('pins_raw',)
 

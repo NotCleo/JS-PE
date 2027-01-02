@@ -1,6 +1,6 @@
 # driver bench: what each run recorded
 
-[Bench](README.md) · [Results in short](../../docs/09_driver_bench.md)
+[Bench](README.md) · [Results in short](../../docs/11_driver_bench.md)
 
 - Written by `report.py` from [results.json](results.json); do not edit.
 - First try: the operation while the fault is there. Second try: the same operation after the fault is gone.

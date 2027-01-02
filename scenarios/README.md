@@ -14,7 +14,7 @@
 | [uart_echo.yaml](uart_echo.yaml) | a UART that sends and receives at 1 Mbaud | `uart_tx.s` (0), `uart_rx.s` (1) | yes |
 | [can_uart.yaml](can_uart.yaml) | CAN at 500 kbit/s and a UART at the same<br>time | `can.s` (0, 1), `uart_tx.s` (2),<br>`uart_rx.s` (3) | yes |
 | [i2c_sensor_stretch.yaml](i2c_sensor_stretch.yaml) | an I2C sensor that holds the clock low on<br>the third read | `i2c_tgt.s` (0) | yes |
-| [joybus_pad.yaml](joybus_pad.yaml) | a game controller that a console polls ([how it was made](../docs/10_demo_new_protocol.md)) | `joybus_dev.s` (0) | yes |
+| [joybus_pad.yaml](joybus_pad.yaml) | a game controller that a console polls ([how it was made](../docs/05_demo_new_protocol.md)) | `joybus_dev.s` (0) | yes |
 | [bridge_uart_spi.yaml](bridge_uart_spi.yaml) | a bridge from UART to SPI, without the host | `bridge_uart_spi.s` (0, 1) | yes |
 | [fault_campaign_uart.yaml](fault_campaign_uart.yaml) | a UART sender that puts errors in 6 of 24<br>characters | `uart_tx.s` (0), `uart_rx.s` (1) | yes |
 | [meter.yaml](meter.yaml) | a meter for the low and high times of a<br>square wave | `meter.s` (0) | yes |

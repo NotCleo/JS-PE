@@ -47,11 +47,11 @@ def demo_board():
         (7, "UART0 → RXD", "The partner sends bytes into ui_in[1]; uart_rx.s receives them"),
         (8, "Engine E1 → Host link", "The bytes go to the host as stream 1. The host sends them again through step 5: that is the echo")])])
     save(d, "01_concepts", "demo_board_echo", bullets=["Not run on a board: the script is checked against the simulator."],
-         sources="docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/07_wiring.md section 7.")
+         sources="docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/18_wiring.md section 7.")
 
 
 def eth_pmod():
-    # parts and values: docs/07_wiring.md 8.2 to 8.4
+    # parts and values: docs/18_wiring.md 8.2 to 8.4
     d = D(1096, "Ethernet Pmod: the analog parts between Cleo and the RJ45 jack",
           "Transmit and receive path of the 10BASE-T Pmod with part numbers and values; designed, not built")
     d.container(12, 34, 134, 390, "Cleo", dashed=False)
@@ -104,5 +104,5 @@ def eth_pmod():
             (9, "R5, R6 → resistor network", "The network sets the window: high above +400 mV, low below +130 mV"),
             (10, "Resistor network → U2", "Difference of the pair to a logic level"),
             (11, "U2 → R9 → RXD", "3.3 V logic level; Cleo samples it on both edges of 40 MHz")])])
-    save(d, "03_protocols", "eth_pmod", bullets=["Nothing here has been built; amplitudes are calculated in docs/07_wiring.md 8.3 and 8.4."],
-         sources="docs/07_wiring.md section 8.")
+    save(d, "03_protocols", "eth_pmod", bullets=["Nothing here has been built; amplitudes are calculated in docs/18_wiring.md 8.3 and 8.4."],
+         sources="docs/18_wiring.md section 8.")

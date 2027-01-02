@@ -1,6 +1,6 @@
 # driver bench: stock Linux drivers against a faulty Cleo
 
-[Results](../../docs/09_driver_bench.md) · [Every run](runs.md) · [tools](../README.md)
+[Results](../../docs/11_driver_bench.md) · [Every run](runs.md) · [tools](../README.md)
 
 - Unmodified Linux kernel drivers run in a virtual machine and talk to Cleo, which is simulated on the host. In each run Cleo misbehaves in one chosen way.
 - OpenOCD does the same over JTAG and SWD, against the RTL simulation.

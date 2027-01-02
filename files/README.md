@@ -1,6 +1,6 @@
 # files: the files of each ASIC flow step
 
-[Root README](../README.md) · [verification](../docs/08_verification.md) · [log index](../docs/23_log_index.md) · [limits](../docs/17_limits.md)
+[Root README](../README.md) · [verification](../docs/10_verification.md) · [log index](../docs/24_log_index.md) · [limits](../docs/12_limits.md)
 
 - This folder holds the files of the whole layout flow: inputs, settings, reports and results.
 - There is one folder per step, in the order of a standard ASIC flow. Each has a short guide and a table of its files.
@@ -9,7 +9,7 @@
 - LibreLane's own step numbers in artifact paths differ from the folder numbers.
 - RTL-vs-synthesis LEC, DFT scan insertion, ATPG, STA after DFT and synthesis-vs-CTS LEC have no folder: this flow does not run them.
 - `29_TT_PRECHECK` is added for Tiny Tapeout.
-- Which run each file comes from, and how to fetch the large ones: [notes](../docs/24_misc.md#sign-off-files).
+- Which run each file comes from, and how to fetch the large ones: [notes](../docs/25_misc.md#sign-off-files).
 
 | Folder | What is in it | Tool |
 |---|---|---|

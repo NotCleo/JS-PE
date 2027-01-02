@@ -142,7 +142,7 @@
  "rows": {
   "value": 130,
   "shown": "130",
-  "from": "docs/05_protocols.md 7.1"
+  "from": "docs/07_protocols.md 7.1"
  },
  "scn": {
   "value": 303,
@@ -190,14 +190,14 @@
   "from": "sw/gen_isa.py --check"
  },
  "decisions": {
-  "value": 68,
-  "shown": "68",
-  "from": "docs/18_decisions.md, sections with 'user decision', 'user request' or 'approved'"
+  "value": 69,
+  "shown": "69",
+  "from": "docs/22_decisions.md, sections with 'user decision', 'user request' or 'approved'"
  },
  "sim_tests": {
   "value": 8,
   "shown": "8",
-  "from": "web/sim/test/recordings.txt"
+  "from": "simulator/test/recordings.txt"
  },
  "modules": {
   "value": 19,
@@ -422,12 +422,12 @@
  "sigrok": {
   "value": 373,
   "shown": "373",
-  "from": "make sigrok, docs/08_verification.md section 14: captures given to sigrok's decoders"
+  "from": "make sigrok, docs/10_verification.md section 14: captures given to sigrok's decoders"
  },
  "sigrok_ok": {
   "value": 361,
   "shown": "361",
-  "from": "make sigrok, docs/08_verification.md section 14: of them, decoded as sent"
+  "from": "make sigrok, docs/10_verification.md section 14: of them, decoded as sent"
  },
  "sim_clocks": {
   "value": 1239000,

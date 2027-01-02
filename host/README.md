@@ -29,7 +29,7 @@
 | [extras_layers.py](extras_layers.py) | sensors, lamps, audio | commands and replies of 1-Wire, DHT22, DALI, CEC, LED strips, I2S and more | both |
 | [f11_layers.py](f11_layers.py) | industry and cars | HX711, encoders, SD card, UPDI, SWIM, Profibus, J1850 | both |
 | [f12_layers.py](f12_layers.py) | time codes and links | IRIG-B, S.BUS, PSI5, SpaceWire, S/PDIF, ARP and UDP frames | both |
-| [trial_layers.py](trial_layers.py) | trial protocols | host part of the [five drawn protocols](../docs/05_protocols.md#8-flexibility-trial) | both |
+| [trial_layers.py](trial_layers.py) | trial protocols | host part of the [five drawn protocols](../docs/06_flexibility_trial.md) | both |
 | [examples/](examples/README.md) | ten scripts for the board | one per protocol, with wiring in the header | board |
 
 ## CPython and MicroPython

@@ -3,8 +3,8 @@
 gl_tests:     {value: 217, run: 53146843151, what: "system tests on the netlist of the finished layout (gds run 52278803811), on each of 3 seeds; the run prints 219 with the 2 of the Joybus demo"}
 gl_x_fail:    {value: 3, run: 53146843151, what: "of them, failing when every register starts unknown (X)"}
 slow_run:     {value: 716, run: 53146843151, what: "slow simulator tests in the last full run"}
-sigrok_all:   {value: 373, by: "make sigrok, docs/08_verification.md section 14", what: "captures given to sigrok's decoders"}
-sigrok_ok:    {value: 361, by: "make sigrok, docs/08_verification.md section 14", what: "of them, decoded as sent"}
+sigrok_all:   {value: 373, by: "make sigrok, docs/10_verification.md section 14", what: "captures given to sigrok's decoders"}
+sigrok_ok:    {value: 361, by: "make sigrok, docs/10_verification.md section 14", what: "of them, decoded as sent"}
 sim_clocks:   {value: 1239000, by: "./cleo.sh sim-check", what: "clocks of the recorded tests replayed in the WebAssembly build of the chip"}
 neteq_same:   {value: 2691, run: 52238815277, what: "functions of the netlist proven equal to the RTL"}
 neteq_reset:  {value: 18, run: 52238815277, what: "more, equal after one reset clock"}

@@ -1,6 +1,6 @@
 # Two Cleos on one FPGA board: a functional prototype, not the chip
 
-[Root README](../README.md) · [Steps at the board](steps.md) · [Design note](../docs/spec/fpga_one_board_design.md) · [Verification](../docs/08_verification.md) · [Limits](../docs/17_limits.md)
+[Root README](../README.md) · [Steps at the board](steps.md) · [Design note](../docs/spec/fpga_one_board_design.md) · [Verification](../docs/10_verification.md) · [Limits](../docs/12_limits.md)
 
 - One Digilent Nexys Video runs Cleo's own RTL twice. The two Cleos talk to each other and to the real parts of the board, and each side checks the other.
 - **It shows function, not silicon.** Speed, power, pads and analog behaviour of the chip are those of the IHP process and cannot be seen here. Cleo runs at 50 MHz, as planned for the chip.
@@ -17,7 +17,7 @@ D0 runs by itself after programming. The script starts all of them over JTAG, al
 | 0000 | D0 self-test | wires, both clocks at 50 and 48 MHz, both chip IDs, codec and Ethernet chip answer | signal quality |
 | 0001 | D1 UART | typed text goes through two Cleos and back at 1 Mbaud, with different clocks | other bit rates |
 | 0010 | D2 SWD | Cleo A as probe reads the ID and a memory word of a debug port played by Cleo B | a real microcontroller |
-| 0011 | D3 hot swap | programs are loaded, started, stopped and replaced while others run: [the scenario](../docs/11_demo_hotswap.md) | the comparison with a run alone, which is simulation |
+| 0011 | D3 hot swap | programs are loaded, started, stopped and replaced while others run: [the scenario](../docs/08_demo_hotswap.md) | the comparison with a run alone, which is simulation |
 | 0100 | D4 SPI display | a **real** SSD1306 display shows text sent by Cleo | reading over SPI |
 | 0101 | D5 all engines | I2C, SPI and UART both ways in one Cleo at the same time, in both Cleos | full bus load |
 | 0110 | D6 I2C, real and emulated | one reader program reads a **real** part, the ADAU1761 codec, then Cleo A as an ADT7420 temperature sensor | that a real ADT7420 is equal in every detail |

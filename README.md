@@ -16,23 +16,23 @@ Submission to Jane Street's [Protocol Emulator ASIC Challenge](https://blog.jane
 
 <img width="100%" alt="Labelled layout of Cleo: the GDS picture with the area of each block outlined and the pins on the top edge" src="diagrams/09_layout/layout_map.png">
 
-*The same layout with each block outlined: [cells per block](docs/14_area.md#4-cells-per-block-after-layout)*
+*The same layout with each block outlined: [cells per block](docs/16_area.md#4-cells-per-block-after-layout)*
 
 | Page | What's in it | Link |
 |---|---|---|
 | Website | every page below with search, a map of the project, all drawings and<br>waveforms | [notcleo.github.io/cleo](https://notcleo.github.io/cleo/) |
-| Simulator | the chip's own Verilog in your browser, every pad checked against<br>Icarus | [notcleo.github.io/cleo/sim](https://notcleo.github.io/cleo/sim/),<br>[web/sim/](web/sim/README.md) |
+| Simulator | the chip's own Verilog in your browser, every pad checked against<br>Icarus | [notcleo.github.io/cleo/sim](https://notcleo.github.io/cleo/sim/),<br>[simulator/](simulator/README.md) |
 | Write-up | the whole project in 15 minutes: idea, reasons, evidence, limits | [01_writeup](docs/01_writeup.md) |
-| Applications | sensor, controller, monitor, bridge, fault injector | [02_applications](docs/02_applications.md) |
-| Architecture | blocks, timing clock by clock, and the reason for each choice | [03_architecture](docs/03_architecture.md) |
-| Instruction set | manual, and the same on a card of two pages | [04_isa](docs/04_isa.md), [card](docs/04_isa_card.pdf) |
-| Protocols | every program: size, rate, options, tests; the flexibility trial | [05_protocols](docs/05_protocols.md) |
-| Verification | every method, its result and what it does not show | [08_verification](docs/08_verification.md) |
-| Driver bench | stock Linux drivers against a device with one fault | [09_driver_bench](docs/09_driver_bench.md) |
-| Demos | a protocol added after the freeze; programs swapped while others run | [10_demo_new_protocol](docs/10_demo_new_protocol.md),<br>[11_demo_hotswap](docs/11_demo_hotswap.md) |
-| Implementation | flow, settings, memory supply, sign-off reports | [13_implementation](docs/13_implementation.md), [files/](files/README.md) |
-| Limits | what we do not claim, and why | [17_limits](docs/17_limits.md) |
-| AI usage | who did what, tokens, where the models failed | [21_ai_usage](docs/21_ai_usage.md) |
+| Applications | sensor, controller, monitor, bridge, fault injector | [02_applications](docs/13_applications.md) |
+| Architecture | blocks, timing clock by clock, and the reason for each choice | [03_architecture](docs/02_architecture.md) |
+| Instruction set | manual, and the same on a card of two pages | [04_isa](docs/03_isa.md), [card](docs/03_isa_card.pdf) |
+| Protocols | every program: size, rate, options, tests; the flexibility trial | [05_protocols](docs/07_protocols.md) |
+| Verification | every method, its result and what it does not show | [08_verification](docs/10_verification.md) |
+| Driver bench | stock Linux drivers against a device with one fault | [09_driver_bench](docs/11_driver_bench.md) |
+| Demos | a protocol added after the freeze; programs swapped while others run | [10_demo_new_protocol](docs/05_demo_new_protocol.md),<br>[11_demo_hotswap](docs/08_demo_hotswap.md) |
+| Implementation | flow, settings, memory supply, sign-off reports | [13_implementation](docs/14_implementation.md), [files/](files/README.md) |
+| Limits | what we do not claim, and why | [17_limits](docs/12_limits.md) |
+| AI usage | who did what, tokens, where the models failed | [21_ai_usage](docs/20_ai_usage.md) |
 | Datasheet | the Tiny Tapeout page: pins, how to test it | [info](docs/info.md) |
 | Try it | from clone to your own protocol to the board | [template/](template/README.md) |
 | All pages | the numbered list, folders and deliverables | [docs/](docs/README.md) |
@@ -43,8 +43,8 @@ Cleo is a chip design that stands in for UART, SPI and I2C devices and is reprog
 
 - **Four identical engines.** Each holds one instruction, `guard : operation`, and carries it out in the clock in which the event arrives.
 - **A protocol is a program.** A host loads it over three pins. Only 10BASE-T reception has its own hardware.
-- **112 programs cover 130 combinations** of protocol and role ([list](docs/05_protocols.md#2-every-protocol)).
-- **Programs change while others run.** Each engine can be loaded, started and stopped alone ([demo](docs/11_demo_hotswap.md)).
+- **112 programs cover 130 combinations** of protocol and role ([list](docs/07_protocols.md#2-every-protocol)).
+- **Programs change while others run.** Each engine can be loaded, started and stopped alone ([demo](docs/08_demo_hotswap.md)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/01_concepts/architecture.dark.svg">
@@ -61,9 +61,9 @@ Stock Linux reads a temperature sensor over I2C. Cleo plays the sensor and holds
 | Cleo holds SDA low for 4 080 clocks | the driver reports **0 °C and no error**, because every acknowledge looks right |
 | Next read | correct again |
 
-- The kernel and its `lm75` driver are unmodified and run in a virtual machine; Cleo is simulated ([every row and its log](docs/09_driver_bench.md)).
+- The kernel and its `lm75` driver are unmodified and run in a virtual machine; Cleo is simulated ([every row and its log](docs/11_driver_bench.md)).
 - The same bench covers an EEPROM, a clock chip, a GPIO expander, SPI memories, an ADC, USB devices, and OpenOCD over JTAG and SWD.
-- More uses: [applications](docs/02_applications.md).
+- More uses: [applications](docs/13_applications.md).
 
 ## How a program works
 
@@ -81,25 +81,25 @@ stop:   @tick : p0 <- 1             ; stop bit
 ```
 
 - `@tick : p0 <- 0` waits for the bit timer and drives the pin in that clock. No polling loop, so no jitter from one.
-- A pad follows an input edge after 3 to 4 clocks plus the pads: 70 to 90 ns at 50 MHz ([reaction times](docs/06_timing.md#3-reaction-times)).
+- A pad follows an input edge after 3 to 4 clocks plus the pads: 70 to 90 ns at 50 MHz ([reaction times](docs/15_timing.md#3-reaction-times)).
 - The assembler proves each `.deadline` line: the next instruction is ready in time, whatever the other engines do ([what that covers](docs/01_writeup.md#what-a-deadline-proves)).
 
 ## Protocols
 
-- UART family: [UART, RS-485, LIN, DMX512, Modbus RTU, MIDI, IrDA, ISO 7816, SDI-12, UPDI, Profibus-DP, S.BUS](docs/05_protocols.md#fam-uart)
-- SPI family: [SPI controller, target and monitor, 3-wire and dual SPI, quad flash read, Microwire, TI SSI, SD card in SPI mode](docs/05_protocols.md#fam-spi)
-- I2C and SMBus: [I2C controller, target and monitor, multi-controller I2C, SMBus with error check, EEPROM and sensor targets](docs/05_protocols.md#fam-i2c)
-- Debug: [JTAG, SWD, SWO, SWIM](docs/05_protocols.md#fam-debug)
-- Packet and network: [USB low speed](docs/05_protocols.md#fam-usb), [10BASE-T, MDIO and MII](docs/05_protocols.md#fam-eth), [CAN 2.0A/B and a CAN FD monitor](docs/05_protocols.md#fam-can)
-- Line codes: [Manchester and Differential Manchester](docs/05_protocols.md#fam-manchester)
-- PC peripherals: [PS/2 keyboard and mouse, host side](docs/05_protocols.md#fam-ps2)
-- LEDs and motors: [WS2812, SK6812, APA102, DShot, servo PWM, step and direction, quadrature, infrared](docs/05_protocols.md#fam-pulse)
-- Sensors and tags: [1-Wire, DHT22, HX711, SENT, PSI5, SSI and BiSS-C encoders, Wiegand](docs/05_protocols.md#fam-sensors), [EM4100, Qi](docs/05_protocols.md#fam-trial)
-- Audio and time codes: [I2S, S/PDIF, IRIG-B, SMPTE LTC](docs/05_protocols.md#fam-other), [TDM](docs/05_protocols.md#fam-trial)
-- Other buses: [DALI, HDMI-CEC, SAE J1850, SpaceWire, TM1637](docs/05_protocols.md#fam-other), [LPC, SEGA Maple](docs/05_protocols.md#fam-trial)
-- Bridges and measurement: [UART to SPI, I2C to UART](docs/05_protocols.md#fam-bridges), [pulse and frequency meters](docs/05_protocols.md#fam-measurement)
+- UART family: [UART, RS-485, LIN, DMX512, Modbus RTU, MIDI, IrDA, ISO 7816, SDI-12, UPDI, Profibus-DP, S.BUS](docs/07_protocols.md#fam-uart)
+- SPI family: [SPI controller, target and monitor, 3-wire and dual SPI, quad flash read, Microwire, TI SSI, SD card in SPI mode](docs/07_protocols.md#fam-spi)
+- I2C and SMBus: [I2C controller, target and monitor, multi-controller I2C, SMBus with error check, EEPROM and sensor targets](docs/07_protocols.md#fam-i2c)
+- Debug: [JTAG, SWD, SWO, SWIM](docs/07_protocols.md#fam-debug)
+- Packet and network: [USB low speed](docs/07_protocols.md#fam-usb), [10BASE-T, MDIO and MII](docs/07_protocols.md#fam-eth), [CAN 2.0A/B and a CAN FD monitor](docs/07_protocols.md#fam-can)
+- Line codes: [Manchester and Differential Manchester](docs/07_protocols.md#fam-manchester)
+- PC peripherals: [PS/2 keyboard and mouse, host side](docs/07_protocols.md#fam-ps2)
+- LEDs and motors: [WS2812, SK6812, APA102, DShot, servo PWM, step and direction, quadrature, infrared](docs/07_protocols.md#fam-pulse)
+- Sensors and tags: [1-Wire, DHT22, HX711, SENT, PSI5, SSI and BiSS-C encoders, Wiegand](docs/07_protocols.md#fam-sensors), [EM4100, Qi](docs/07_protocols.md#fam-trial)
+- Audio and time codes: [I2S, S/PDIF, IRIG-B, SMPTE LTC](docs/07_protocols.md#fam-other), [TDM](docs/07_protocols.md#fam-trial)
+- Other buses: [DALI, HDMI-CEC, SAE J1850, SpaceWire, TM1637](docs/07_protocols.md#fam-other), [LPC, SEGA Maple](docs/07_protocols.md#fam-trial)
+- Bridges and measurement: [UART to SPI, I2C to UART](docs/07_protocols.md#fam-bridges), [pulse and frequency meters](docs/07_protocols.md#fam-measurement)
 
-Highest rates in simulation, at 50 MHz unless noted ([how they follow from the clock](docs/13_implementation.md#7-clock-and-bit-rate-calculations)):
+Highest rates in simulation, at 50 MHz unless noted ([how they follow from the clock](docs/14_implementation.md#7-clock-and-bit-rate-calculations)):
 
 | Protocol | Rate |
 |---|---|
@@ -111,26 +111,26 @@ Highest rates in simulation, at 50 MHz unless noted ([how they follow from the c
 | 10BASE-T | 10 Mbit/s at 40 MHz |
 | JTAG, SWD probe | 6.25 MHz, 8.3 MHz |
 
-Several at once share four engines, 512 words of memory, the pads and one clock. `./cleo.sh fit uart_tx uart_rx spi_ctrl` says whether programs fit together and names every clash ([what each program uses](docs/12_budgets.md)).
+Several at once share four engines, 512 words of memory, the pads and one clock. `./cleo.sh fit uart_tx uart_rx spi_ctrl` says whether programs fit together and names every clash ([what each program uses](docs/09_budgets.md)).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="diagrams/02_applications/hotswap.dark.svg">
   <img alt="Timeline of the hot-swap demo: UART, SPI, I2C and Joybus on three engines, with every load, start and stop" src="diagrams/02_applications/hotswap.light.svg">
 </picture>
 
-*The hot-swap demo: each program keeps the pads it has alone, in every clock ([steps and test](docs/11_demo_hotswap.md)).*
+*The hot-swap demo: each program keeps the pads it has alone, in every clock ([steps and test](docs/08_demo_hotswap.md)).*
 
 ## Flexibility trial
 
-A public random draw picked five protocols from a pool of 25, after the design was frozen and with the pass rules fixed before ([rules, pool, results](docs/05_protocols.md#8-flexibility-trial)).
+A public random draw picked five protocols from a pool of 25, after the design was frozen and with the pass rules fixed before ([rules, pool, results](docs/06_flexibility_trial.md)).
 
 | Protocol | Result | Program | Tests |
 |---|---|---|---|
-| TDM audio | [pass](docs/05_protocols.md#81-tdm-pass) | [tdm.s](docs/spec/programs/tdm.s), 59 words | [simulator](sw/tests/test_trial_tdm.py), [RTL](test/test_trial_tdm.py) |
-| LPC | [**fail**](docs/05_protocols.md#82-lpc-fail): sigrok's decoder reads neither of the two required<br>cycles | [lpc.s](docs/spec/programs/lpc.s), 144 words | [simulator](sw/tests/test_trial_lpc.py), [RTL](test/test_trial_lpc.py) |
-| EM4100 | [pass](docs/05_protocols.md#83-em4100-pass), bit time scaled at RTL | [em4100.s](docs/spec/programs/em4100.s), 66 words | [simulator](sw/tests/test_trial_em4100.py), [RTL](test/test_trial_em4100.py) |
-| Qi backchannel | [pass](docs/05_protocols.md#84-qi-pass), bit time scaled at RTL | [qi.s](docs/spec/programs/qi.s), 85 words | [simulator](sw/tests/test_trial_qi.py), [RTL](test/test_trial_qi.py) |
-| SEGA Maple | [pass](docs/05_protocols.md#85-maple-pass) | [maple.s](docs/spec/programs/maple.s), 138 words | [simulator](sw/tests/test_trial_maple.py), [RTL](test/test_trial_maple.py) |
+| TDM audio | [pass](docs/06_flexibility_trial.md#81-tdm-pass) | [tdm.s](docs/spec/programs/tdm.s), 59 words | [simulator](sw/tests/test_trial_tdm.py), [RTL](test/test_trial_tdm.py) |
+| LPC | [**fail**](docs/06_flexibility_trial.md#82-lpc-fail): sigrok's decoder reads neither of the two required<br>cycles | [lpc.s](docs/spec/programs/lpc.s), 144 words | [simulator](sw/tests/test_trial_lpc.py), [RTL](test/test_trial_lpc.py) |
+| EM4100 | [pass](docs/06_flexibility_trial.md#83-em4100-pass), bit time scaled at RTL | [em4100.s](docs/spec/programs/em4100.s), 66 words | [simulator](sw/tests/test_trial_em4100.py), [RTL](test/test_trial_em4100.py) |
+| Qi backchannel | [pass](docs/06_flexibility_trial.md#84-qi-pass), bit time scaled at RTL | [qi.s](docs/spec/programs/qi.s), 85 words | [simulator](sw/tests/test_trial_qi.py), [RTL](test/test_trial_qi.py) |
+| SEGA Maple | [pass](docs/06_flexibility_trial.md#85-maple-pass) | [maple.s](docs/spec/programs/maple.s), 138 words | [simulator](sw/tests/test_trial_maple.py), [RTL](test/test_trial_maple.py) |
 
 ## Evidence
 
@@ -138,13 +138,13 @@ A public random draw picked five protocols from a pool of 25, after the design w
 |---|---|---|---|
 | Does the RTL do what<br>the simulator does? | 217/217 system tests at RTL, all 24<br>output pad bits compared in every<br>clock | simulation, [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979) | both follow one<br>reading of the spec |
 | Do the programs meet<br>their protocols? | 4 338 assembler and simulator tests<br>pass | simulation, [verify runs](https://github.com/NotCleo/JS-PE/actions/workflows/verify.yaml?query=branch%3Amain+event%3Apush) | the bus models are<br>ours |
-| Do the blocks hold for<br>all inputs? | 232 formal properties proven over 15<br>blocks; [planted errors](docs/08_verification.md#11-mutation) show that the<br>proofs can fail | proof, [results](formal/RESULTS.md) | programs, except one |
+| Do the blocks hold for<br>all inputs? | 232 formal properties proven over 15<br>blocks; [planted errors](docs/10_verification.md#11-mutation) show that the<br>proofs can fail | proof, [results](formal/RESULTS.md) | programs, except one |
 | Is the layout the RTL? | every output and register proven<br>equal; all 217 system tests pass on<br>the final netlist | proof, [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277);<br>simulation, [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)<br>on the netlist of the [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) | the inside of the<br>SRAM macro |
 | Is the layout clean? | DRC, LVS, antenna and the Tiny Tapeout<br>precheck pass | layout, [reports](files/README.md) | - |
-| Does software we did<br>not write agree? | OpenOCD, Linux USB, Linux ARP and<br>`ping` work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/08_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) | only what that<br>software uses |
+| Does software we did<br>not write agree? | OpenOCD, Linux USB, Linux ARP and<br>`ping` work;<br>sigrok decodes 361 of 373 captures,<br>[the others are explained](docs/10_verification.md#failures-and-their-root-causes) | simulation, [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058) | only what that<br>software uses |
 | Does it run on an<br>FPGA board? | yes, as a prototype: in the second of<br>two runs no demo failed, and<br>11 284 109 recorded clocks equal the<br>simulator. Two demos failed in the first,<br>through our test set-up, not the RTL | FPGA, [two runs on a board](fpga/README.md#results-on-the-board):<br>the RTL in an FPGA, not<br>the chip | keyboard, microSD,<br>display and sound;<br>speed, power and<br>pads of the chip |
 
-All methods, with commands: [verification](docs/08_verification.md#2-all-methods-in-one-table). The run behind each number: [log index](docs/23_log_index.md).
+All methods, with commands: [verification](docs/10_verification.md#2-all-methods-in-one-table). The run behind each number: [log index](docs/24_log_index.md).
 
 ## Area, timing and power
 
@@ -170,7 +170,7 @@ IHP SG13 CMOS5L, 130 nm, 8x4 tiles. All three tables come from the reports of th
 
 - **There is room.** The design uses 41.1 % of the core, and our own limit was 60 %.
 - **Waiting costs flip-flops.** Each engine keeps its armed instruction, timer and shifter in its own registers, so four engines never disturb each other.
-- **One macro holds all programs.** The SRAM takes 9 % of the used area for 512 words; in flip-flops a quarter of the words took 3.6 times that area ([by module and block](docs/14_area.md)).
+- **One macro holds all programs.** The SRAM takes 9 % of the used area for 512 words; in flip-flops a quarter of the words took 3.6 times that area ([by module and block](docs/16_area.md)).
 
 ### Timing
 
@@ -189,7 +189,7 @@ IHP SG13 CMOS5L, 130 nm, 8x4 tiles. All three tables come from the reports of th
 
 - **50 MHz is the rated clock.** The slow corner, hot and at low voltage, is the limit for setup.
 - **Hold is met everywhere.** The fast corner is the limit there, and no clock setting could repair a hold violation.
-- **The memory sets the speed.** The longest path ends at the SRAM's inputs; every try at a faster clock failed ([runs](docs/24_misc.md#layout-and-prefetcher-experiments), [reaction times](docs/06_timing.md)).
+- **The memory sets the speed.** The longest path ends at the SRAM's inputs; every try at a faster clock failed ([runs](docs/25_misc.md#layout-and-prefetcher-experiments), [reaction times](docs/15_timing.md)).
 
 ### Power
 
@@ -210,7 +210,7 @@ IHP SG13 CMOS5L, 130 nm, 8x4 tiles. All three tables come from the reports of th
 
 - **Power hardly depends on the program.** The clock runs through every flip-flop all the time; there is no clock gating.
 - **The peak over all recorded workloads is 10.66 mA**, in the busy case at the fast corner. These are averages over 10 000 clocks; peaks inside a clock were not analysed.
-- **The supply wires are not a limit.** Even fed at one edge the drop is under 1 %; the power switch and the chip's own grid are not included ([method](docs/15_power.md)).
+- **The supply wires are not a limit.** Even fed at one edge the drop is under 1 %; the power switch and the chip's own grid are not included ([method](docs/17_power.md)).
 
 ## Limits
 
@@ -219,7 +219,7 @@ IHP SG13 CMOS5L, 130 nm, 8x4 tiles. All three tables come from the reports of th
 - **Speed.** USB full speed and RMII are out of reach; 10BASE-T reception needs a 40 MHz clock.
 - **Programs are tested, not proven,** with one exception. The proofs cover the hardware blocks.
 
-Every limit with its reason: [limits](docs/17_limits.md).
+Every limit with its reason: [limits](docs/12_limits.md).
 
 ## Try it
 
@@ -260,14 +260,14 @@ The doc check fails if a top-level folder is missing here.
 ├── template/       # step-by-step guide, from clone to board
 ├── test/           # simulation of the chip with cocotb
 ├── tools/          # pinned versions, OSS CAD Suite installer, driver bench
-└── web/            # the chip in the browser, as WebAssembly
+└── simulator/      # the chip in the browser, with a program editor
 ```
 
 Code identifiers use the prefix `jspe_`; the name of the chip is Cleo.
 
 ## AI use
 
-Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture and approved every merge. Who did what, tokens, and where the models failed: [AI usage](docs/21_ai_usage.md); the prompts as typed: [prompt list](docs/ai/prompt-list/prompts.md).
+Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture and approved every merge. Who did what, tokens, and where the models failed: [AI usage](docs/20_ai_usage.md); the prompts as typed: [prompt list](docs/ai/prompt-list/prompts.md).
 
 ## License
 

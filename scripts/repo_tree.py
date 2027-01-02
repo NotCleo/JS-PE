@@ -19,7 +19,7 @@ sw/ | assembler, simulator, their tests, protocol template
 template/ | step-by-step guide, from clone to board
 test/ | simulation of the chip with cocotb
 tools/ | pinned versions, OSS CAD Suite installer, driver bench
-web/ | the chip in the browser, as WebAssembly
+simulator/ | the chip in the browser, with a program editor
 """
 DOC = "README.md"
 BLOCK = re.compile(r"(?<=folder is missing here\.\n\n)(?:TREE|```text\n.*?\n```)(?=\n\n)", re.S)

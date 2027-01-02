@@ -1,4 +1,4 @@
-# joybus (demo of a new protocol, docs/10_demo_new_protocol.md): docs/spec/programs/joybus_dev.s against a console model and
+# joybus (demo of a new protocol, docs/05_demo_new_protocol.md): docs/spec/programs/joybus_dev.s against a console model and
 # a reference decoder, both written from the bus description, not from the program.
 import random
 import pytest

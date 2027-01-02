@@ -15,4 +15,4 @@ Hunt for:
 - Hand-execute uart_rx, spi_tgt and i2c_tgt for a few bit-times; report any wrong cycle.
 
 Write docs/history/review.md: findings ranked (severity, location, scenario, proposed fix).
-Apply clear-cut fixes to the spec (18_decisions.md lines). List judgment calls for me at the end. Commit, update PROGRESS.md (Next: /phase4-iss), stop.
+Apply clear-cut fixes to the spec (22_decisions.md lines). List judgment calls for me at the end. Commit, update PROGRESS.md (Next: /phase4-iss), stop.

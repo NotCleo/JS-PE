@@ -1,6 +1,6 @@
 # Cycle counts, power and waveforms per scenario: design note
 
-Input: [scenarios.csv](../scenarios/scenarios.csv), one row per scenario. Three uses, one recording: cycle counts (docs/06_timing.md), power workloads, waveform panels.
+Input: [scenarios.csv](../scenarios/scenarios.csv), one row per scenario. Three uses, one recording: cycle counts (docs/15_timing.md), power workloads, waveform panels.
 
 1. **Stimulus.** No new bus partners. A scenario runs an existing pytest case, or one in `scripts/scn_calls.py` that calls a test file's helper with the scenario's options and checks the result. `docs/scenarios/runs.yaml` names it: `test:` a pytest node, `chip:` which chip of that case (0 if absent).
 2. **Proof of the build.** The recorder compares the image the test boots with the image assembled from the row's program and options (whole `.bin`: memory, init, pads, slot map). A different image is an error, so a row can't report another build's numbers.

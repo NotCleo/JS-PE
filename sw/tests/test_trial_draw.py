@@ -17,7 +17,7 @@ SIG = ("8dd22ef4e282ff6bbb10eb050dfeaef9920b592814a76af7eb4c29cd4b388fee618215f7
 
 
 def doc():
-    return open(os.path.join(ROOT, "docs", "05_protocols.md")).read()
+    return open(os.path.join(ROOT, "docs", "06_flexibility_trial.md")).read()
 
 
 def test_pool_is_25_and_equals_the_published_table():

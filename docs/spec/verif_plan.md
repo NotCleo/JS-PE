@@ -214,13 +214,13 @@ Timing criteria (D040). BIT = nominal bit time in clk (50 MHz / baud, not rounde
 - FIFO area lever (Phase 8, only if the hardened design needs area, D075): write at entry 0, shift up on push, head picked by a one-hot AND-OR from `v` (−2.1k µm² over the eight FIFOs, D072). Rejected for now because `rdata` would no longer come straight from flops (ARCH 2.4, P5); adopting it needs the spec change and the P5 timing rechecked first.
 - IR drop (D637, replaces the hand estimate of D061): OpenROAD's power-grid analysis (PSM) on the final layout, typical corner, with the ideal sources where the Tiny Tapeout multiplexer feeds the tile (TopMetal1 straps).
   - Two more cases bound it: every stripe node ideal, which must return the flow's own figures within 1 %, and each stripe fed at one die edge. Pass: worst drop ≤ 5 % of VDD (60 mV) per net in every case. The write-up names the feed points and what is left out.
-  - Status (2026-12-30, docs/15_power.md, run 52278803811): pass, 0.805 mV at the straps, 5.909 mV from one edge.
+  - Status (2026-12-30, docs/17_power.md, run 52278803811): pass, 0.805 mV at the straps, 5.909 mV from one edge.
 
 ## 10. Coverage
 
 - Functional bins, collected by the ISS: each instruction executed; each guard code on each guarded format; each conditional jump taken and not taken; each row of the tables in arch.md 4.2 and 4.4;
   - each event-flag case (seen live, latched, consumed from the flag, doubled, overrun); both watcher modes; each undefined class; FIFO full and empty; auto-transfer possible and blocked.
-  - Goal: all bins hit by L1; a bin that cannot be hit is listed with its reason. Status (2026-12-30, docs/08_verification.md 10.5): 686 of 686 bins.
+  - Goal: all bins hit by L1; a bin that cannot be hit is listed with its reason. Status (2026-12-30, docs/10_verification.md 10.5): 686 of 686 bins.
 - Every protocol and system test is one function with an ISS backend and a DUT backend, so the bins hit at L1 are exercised at L3 through lockstep.
 - Code coverage of the RTL (Verilator, L3 suite): goal ≥ 95 % of lines, every pad bit toggled both ways; each uncovered line explained.
 

@@ -1,6 +1,6 @@
 """Independent reference model of one Cleo chip, written from the documents only.
 
-Sources: docs/spec/isa.md, arch.md, hostif.md, pins.md, isa.yaml (encodings), docs/04_isa.md.
+Sources: docs/spec/isa.md, arch.md, hostif.md, pins.md, isa.yaml (encodings), docs/03_isa.md.
 No import from the repository. Rules: sw/indep/README.md. "Qn" marks a place where the
 documents leave a choice; the list with the readings is in sw/indep/README.md.
 Not modelled: memory feeder (FEED), 10BASE-T receiver (ERX*), the flop memory build.

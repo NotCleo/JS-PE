@@ -1,5 +1,5 @@
 # maple (pool row 14: SEGA Maple bus): docs/spec/programs/maple.s against a bus and device model written from the public
-# bus description, not from the program (criteria 1 and 2 of docs/05_protocols.md).
+# bus description, not from the program (criteria 1 and 2 of docs/06_flexibility_trial.md).
 import os
 import random
 import sys

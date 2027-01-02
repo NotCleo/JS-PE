@@ -28,7 +28,7 @@ real-rate: ## em4100 and qi once each at their real bit rate on the RTL (test/re
 	@$(MAKE) -s test-par M=real_rate_rtl J=2 PAR_TMO=7200
 
 SEED ?= 1
-edge-delay: venv-check ## system tests with every input edge 0 or 1 clock late at random (SEED=<n>, M=<module>; docs/08_verification.md 22)
+edge-delay: venv-check ## system tests with every input edge 0 or 1 clock late at random (SEED=<n>, M=<module>; docs/10_verification.md 22)
 	@JSPE_EDGE_DELAY=$(SEED) $(MAKE) -s test-par M=$(M) J=$(J)
 
 # Verilator: 16 M clocks are hours in Icarus. ECHO_BYTES=<n> for a shorter run
@@ -41,10 +41,10 @@ long-echo: venv-check ## 100 KB through an echo program at each link rate, RTL i
 	@grep -h "H6:" build/echo/log/*.log | sed 's/.*H6:/H6:/'; python3 scripts/test_summary.py build/echo/res build/echo/log $(NOW)
 
 OPENOCD ?= $(or $(wildcard $(OSS)/openocd),openocd)
-interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/08_verification.md 15; OPENOCD=<path>)
+interop: venv-check ## OpenOCD JTAG and SWD against the RTL simulation (docs/10_verification.md 15; OPENOCD=<path>)
 	@OPENOCD=$(OPENOCD) $(MAKE) -s -C test COCOTB_TEST_MODULES=interop_openocd FST=-none > test/last_interop.log 2>&1; python3 scripts/test_summary.py test/results.xml test/last_interop.log $(NOW)
 
-interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/08_verification.md 15)
+interop-usbip: venv-check ## USB/IP export of the USB device on the ISS: usbip list, enumeration (docs/10_verification.md 15)
 	@PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 python3 -m pytest -q test/interop_usbip.py
 
 interop-usbip-rtl: venv-check ## the same against the RTL simulation
@@ -222,7 +222,7 @@ cov: ## Verilator coverage of system and block tests, build/cov/summary.txt
 	 python3 scripts/test_summary.py $(COVD)/res $(COVD)/log $(NOW) || s=1; \
 	 python3 scripts/cov_summary.py $(COVD)/*.dat > $(COVD)/summary.txt || s=1; cat $(COVD)/summary.txt; exit $$s
 
-ir-drop: ## IR drop of GDS run RUN=<id> with OpenROAD in Docker (docs/15_power.md; the PDK: make gl-fetch RUN=<id>)
+ir-drop: ## IR drop of GDS run RUN=<id> with OpenROAD in Docker (docs/17_power.md; the PDK: make gl-fetch RUN=<id>)
 	@test -n "$(RUN)" || { echo "usage: make ir-drop RUN=<gds run id>"; exit 1; }
 	@PDK_ROOT=$(PDK_ROOT) scripts/ir_drop.sh $(RUN)
 
@@ -238,10 +238,10 @@ micropython: venv-check ## host/ files under the MicroPython Unix build, the boa
 cover-iss: venv-check ## swtest with functional coverage of the ISS (sw/tests/iss_cover.py): bins reached and empty
 	@rm -rf build/iss_cover; JSPE_COVER=build/iss_cover $(MAKE) -s swtest; python3 sw/tests/iss_cover.py build/iss_cover --check
 
-sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/08_verification.md 14 (M="<test modules>" for a part)
+sigrok: venv-check ## sigrok-cli decode of RTL waveforms -> docs/10_verification.md 14 (M="<test modules>" for a part)
 	@python3 scripts/sigrok_run.py $(M)
 
-margin: venv-check ## ISS timing margin sweeps -> docs/08_verification.md 16 + docs/images/margin_*.svg
+margin: venv-check ## ISS timing margin sweeps -> docs/10_verification.md 16 + docs/images/margin_*.svg
 	@python3 scripts/margin.py
 
 clean: ## remove simulation output, logs and build/

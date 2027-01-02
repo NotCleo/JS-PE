@@ -1,6 +1,6 @@
 # Cleo: the prompts, in order
 
-**375 prompts** typed into Claude Code for this project from 2026-11-14 to 2026-12-30, by day, with the time in IST (UTC+5:30). Source: the local session logs and the typing history. How the prompts were used: [AI usage](../../21_ai_usage.md).
+**375 prompts** typed into Claude Code for this project from 2026-11-14 to 2026-12-30, by day, with the time in IST (UTC+5:30). Source: the local session logs and the typing history. How the prompts were used: [AI usage](../../20_ai_usage.md).
 
 | Month | Prompts |
 | :--- | ---: |
@@ -39,7 +39,7 @@
 - Commands of the program itself, which send nothing to the model, are not listed (213: `/clear`, `/model`, `/effort`, shell lines with `!` and similar).
 - Claude Code deletes its session logs after 30 days. 96 prompts, most of them before 2026-11-25, come from the typing history alone. It kept 8 long pastes only as a number of lines; their text here is from the planned prompt list in git, and each one says so.
 - The text of 1 paste, shown as `[Pasted text #1 +15 lines]`.
-- 19 more prompts are left out as a whole: the ones about work that was withdrawn from the repository (D557 in [decisions](../../18_decisions.md)), and others we chose not to publish. The numbers run on without a gap.
+- 19 more prompts are left out as a whole: the ones about work that was withdrawn from the repository (D557 in [decisions](../../22_decisions.md)), and others we chose not to publish. The numbers run on without a gap.
 - Days without a prompt in this list: 2026-11-17, 2026-11-21, 2026-11-22, 2026-11-23, 2026-11-24, 2026-12-12, 2026-12-13.
 
 **What was taken out before publishing, and why**

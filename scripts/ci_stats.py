@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Every CI run of the repository: docs/ci/runs.csv, the tables of docs/23_log_index.md made from it, and three charts in docs/ci/.
+# Every CI run of the repository: docs/ci/runs.csv, the tables of docs/24_log_index.md made from it, and three charts in docs/ci/.
 # usage: ci_stats.py --fetch (new log from GitHub with gh, then --write) | --write (tables and charts from the log) | --check (they equal the log)
 import csv
 import datetime
@@ -14,7 +14,7 @@ from math import fsum  # the same total in every Python version; sum() changed i
 from mdblock import get, nb_tables, put
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-LOG, DOC, OUT = "docs/ci/runs.csv", "docs/23_log_index.md", "docs/ci/"
+LOG, DOC, OUT = "docs/ci/runs.csv", "docs/24_log_index.md", "docs/ci/"
 COLS = ["run", "workflow", "branch", "commit", "event", "result", "attempts", "start_utc", "minutes"]
 REPO = "NotCleo/JS-PE"
 OLD = "removed"                    # workflows that are not in the repository any more

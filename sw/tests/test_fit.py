@@ -1,4 +1,4 @@
-# scripts/fit.py (which programs fit together) and scripts/budgets.py (the tables of docs/12_budgets.md)
+# scripts/fit.py (which programs fit together) and scripts/budgets.py (the tables of docs/09_budgets.md)
 import csv
 import os
 import shutil
@@ -135,7 +135,7 @@ def test_stale_table_is_found(tmp_path, monkeypatch, capsys):
         assert ps[j, i] == k
     monkeypatch.setattr(budgets, "pairs", lambda jobs: ps)
     assert budgets.main(["--check"]) == 0
-    doc = tmp_path / "12_budgets.md"
+    doc = tmp_path / "09_budgets.md"
     shutil.copy(os.path.join(ROOT, budgets.DOC), doc)
     monkeypatch.setattr(budgets, "DOC", str(doc))
     t = doc.read_text(encoding="utf-8")

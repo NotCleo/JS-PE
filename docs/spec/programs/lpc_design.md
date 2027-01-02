@@ -1,6 +1,6 @@
 # lpc design note (pool row 13: Low Pin Count bus)
 
-Required (05_protocols.md, fixed): host: one I/O write and one I/O read with wait states, LCLK ≥ 500 kHz
+Required (07_protocols.md, fixed): host: one I/O write and one I/O read with wait states, LCLK ≥ 500 kHz
 
 Checked by: sigrok `lpc`
 
