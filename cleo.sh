@@ -870,7 +870,7 @@ task_make() {
 
 task_docs() {
   HINT="the message names the page and what it differs from; ./cleo.sh refresh-docs writes them again"
-  step "each generated part equals its source" "python3 sw/gen_isa.py --check && python3 scripts/formal_prog.py --check && python3 scripts/isa_card.py --check && python3 scripts/tutorial_check.py && python3 scripts/files_index.py --check && python3 scripts/program_sizes.py --check && python3 scripts/ci_stats.py --check && python3 scripts/page_numbers.py --check"
+  step "each generated part equals its source" "python3 sw/gen_isa.py --check && python3 scripts/formal_prog.py --check && python3 scripts/isa_card.py --check && python3 scripts/tutorial_check.py && python3 scripts/files_index.py --check && python3 scripts/test_index.py --check && python3 scripts/program_sizes.py --check && python3 scripts/ci_stats.py --check && python3 scripts/page_numbers.py --check"
   step "every program and scenario builds" "python3 scripts/scn_load.py check"
   step "drawings and their templates" "python3 diagrams/gen/check.py && python3 diagrams/gen/check.py --templates"
   step "0 findings" "python3 scripts/doc_lint.py"
@@ -881,7 +881,7 @@ task_refresh_docs() {
   step "words of the proof of uart_tx.s" "python3 scripts/formal_prog.py"
   step "the instruction card" "python3 scripts/isa_card.py"
   step "sizes, load times and budgets" "python3 scripts/program_sizes.py && python3 scripts/budgets.py -j $J"
-  step "tables of the CI log, the folder tree and the index of files/" "python3 scripts/ci_stats.py --write && python3 scripts/repo_tree.py --write && python3 scripts/files_index.py --write"
+  step "tables of the CI log, the folder tree, the indexes of files/ and of the tests" "python3 scripts/ci_stats.py --write && python3 scripts/repo_tree.py --write && python3 scripts/files_index.py --write && python3 scripts/test_index.py --write"
   step "every number on the pages and in the drawings" "python3 scripts/page_numbers.py"
   step "the drawings" "python3 diagrams/gen/run.py && python3 scripts/mdblock.py --write diagrams/README.md"
   step "every number is current" "python3 scripts/page_numbers.py --check"

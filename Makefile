@@ -254,21 +254,21 @@ freeze-check: ## src/ and info.yaml equal the tag rtl-freeze
 	  git rev-parse -q --verify refs/tags/rtl-freeze > /dev/null || { echo "no tag rtl-freeze: run git fetch --tags" >&2; exit 1; }; \
 	  git diff --exit-code --stat refs/tags/rtl-freeze -- src info.yaml && echo "src/ and info.yaml equal rtl-freeze"; fi
 
-check: venv-check freeze-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card, ISA tutorial, files/ index, program sizes, budgets, scenario images, CI tables, diagrams, doc_lint
+check: venv-check freeze-check ## quick check: RTL freeze, lint, structure, generated ISA files, ISA card, ISA tutorial, files/ index, test index, program sizes, budgets, scenario images, CI tables, diagrams, doc_lint
 	@$(MAKE) -s lint && $(MAKE) -s lint MEM=flop
 	@$(MAKE) -s struct && $(MAKE) -s struct MEM=flop
 	@python3 sw/gen_isa.py --check
 	@python3 scripts/formal_prog.py --check
 	@python3 scripts/isa_card.py --check
 	@python3 scripts/tutorial_check.py
-	@[ ! -e .git ] || python3 scripts/files_index.py --check
+	@[ ! -e .git ] || { python3 scripts/files_index.py --check && python3 scripts/test_index.py --check; }
 	@python3 scripts/program_sizes.py --check
 	@python3 scripts/budgets.py --check
 	@python3 scripts/scn_load.py check
 	@python3 scripts/ci_stats.py --check
 	@python3 diagrams/gen/check.py
 	@if [ -e .git ]; then python3 scripts/doc_lint.py; \
-	 else echo "SKIPPED without .git: RTL freeze, files/ index, doc_lint. They need a git clone"; fi
+	 else echo "SKIPPED without .git: RTL freeze, files/ index, test index, doc_lint. They need a git clone"; fi
 
 venv-check: ## fail unless this repo's .venv is active (in the container: its own environment, CLEO_VENV)
 	@[ -n "$$VIRTUAL_ENV" ] && { [ "$$VIRTUAL_ENV" -ef "$(CURDIR)/.venv" ] || [ "$$VIRTUAL_ENV" = "$$CLEO_VENV" ]; } || { echo "error: .venv is not active (VIRTUAL_ENV='$$VIRTUAL_ENV'). Run: . .venv/bin/activate   (setup: template/README.md)" >&2; exit 1; }

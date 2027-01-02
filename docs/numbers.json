@@ -190,8 +190,8 @@
   "from": "sw/gen_isa.py --check"
  },
  "decisions": {
-  "value": 69,
-  "shown": "69",
+  "value": 70,
+  "shown": "70",
   "from": "docs/22_decisions.md, sections with 'user decision', 'user request' or 'approved'"
  },
  "sim_tests": {

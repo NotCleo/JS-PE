@@ -96,6 +96,7 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 | [scn_wave.py](scn_wave.py) | measures times in a recording | cycles.py |
 | [scn_calls.py](scn_calls.py) | traffic for scenarios that have no test of their own | cycles.py |
 | [scn_load.py](scn_load.py) | measures how long each program takes to load; `check` builds every program and scenario and finds two CRC users, code in the data region, open drain on `uo_out` and mixed clocks | cycles.py, `make check`, docs workflow |
+| [test_index.py](test_index.py) | writes the [index of every test file](../docs/test_index.md) from [test_files.txt](../docs/ci/test_files.txt); `--check` fails if a test file has no line, `--fetch` reads the times from CI | `make check`, docs workflow |
 | [tutorial_check.py](tutorial_check.py) | runs the three programs of the [ISA tutorial](../docs/03_isa.md#14-write-your-own-program) as printed | `make check` |
 | [margin.py](margin.py) | finds how far a partner's timing may drift | `make margin` |
 

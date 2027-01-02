@@ -5433,3 +5433,14 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Rejected: a list "judge path" next to the old numbers (two orders in one index); new names for template/, files/ and docs/scenarios/ (many links from outside, little gain)
 - Cost: no chip change
 - Affects: D653, D656
+
+### D664
+
+2027-01-02
+
+- User request: one page lists every test file with what it checks, why, how to run it and its time, and a section "Not tested, and why": [test_index.md](test_index.md). `test_index.py --check` runs in CI and fails for a test file without a line.
+- The times come from CI: the workflows test and verify keep their result files, and `test_index.py --fetch` adds them up per file in [test_times.csv](ci/test_times.csv).
+- formal/README.md has one table with one row per block, written by `page_numbers.py` from the job files and RESULTS.md. Before, the sequencer's property files stood in a second table.
+- Rejected: the texts taken from the first comment of each file (they name plan items that a reader does not know); times from a laptop (they depend on what else runs)
+- Cost: no chip change
+- Affects: D538, D654

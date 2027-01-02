@@ -112,6 +112,10 @@ jobs:
       - name: files index
         run: python scripts/files_index.py --check
 
+      # D664: every test file has a line in docs/test_index.md
+      - name: test index
+        run: python scripts/test_index.py --check
+
       # D592: program sizes and load times follow the programs, the assembler and the loader
       - name: program sizes
         run: python scripts/program_sizes.py --check

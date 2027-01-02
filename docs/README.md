@@ -38,6 +38,7 @@ The numbers are the order in which a judge or a new reader is most likely to ope
 | 08 | [Demo: hot swap](08_demo_hotswap.md) | programs loaded, stopped and replaced while others run |
 | 09 | [Budgets](09_budgets.md) | what each program uses and [which pairs fit together](budget_pairs.csv) |
 | 10 | [Verification](10_verification.md) | [all methods in one table](10_verification.md#2-all-methods-in-one-table), results and gaps |
+| - | [Every test file](test_index.md) | what each test file checks, why, how to run it, how long it takes; what is not tested, and why |
 | 11 | [Driver bench](11_driver_bench.md) | stock Linux drivers and OpenOCD against a device with one fault, row by row |
 | 12 | [Limits](12_limits.md) | everything we do not claim, with the reason |
 | 13 | [Applications](13_applications.md) | what the chip is for: sensor, controller, monitor, bridge, fault injector |
@@ -71,7 +72,7 @@ The numbers are the order in which a judge or a new reader is most likely to ope
 |---|---|
 | [spec/](spec/README.md) | the specification the RTL was written from, and design notes |
 | [scenarios/](scenarios/README.md) | the 303 scenarios with cycle and power data |
-| [ci/](ci) | [runs.csv](ci/runs.csv), one row per CI run; [results.yaml](ci/results.yaml), the results that only a run can give; three charts |
+| [ci/](ci) | [runs.csv](ci/runs.csv), one row per CI run; [results.yaml](ci/results.yaml), the results that only a run can give; [test_files.txt](ci/test_files.txt) and [test_times.csv](ci/test_times.csv), the source of the [test index](test_index.md); three charts |
 | [trial_logs/](trial_logs/README.md) | output of the flexibility trial's local runs |
 | [ai/prompt-list/](ai/prompt-list/prompts.md) | the prompts and the set-up of Claude Code |
 | [history/](history/README.md) | architecture candidates, reviews, the second try of the memory macro |

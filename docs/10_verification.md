@@ -30,7 +30,8 @@ What was checked, how, how to run it again, and what is still open.
 - [21. Host code under MicroPython](#21-host-code-under-micropython)
 - [22. Input edges one clock late](#22-input-edges-one-clock-late)
 
-- Results of the proofs: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`.
+- Every test file, with what it checks, why, how to run it and its time, and what is not tested: [test index](test_index.md).
+- Results of the proofs, one row per block: [formal](../formal/README.md#proof-blocks); each property: [formal/RESULTS.md](../formal/RESULTS.md), written by `make formal`.
 - The CI runs behind the test counts: [counts and runs](25_misc.md#counts-and-runs).
 
 ## 1. Strategy in one paragraph

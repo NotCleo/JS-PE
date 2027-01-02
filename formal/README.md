@@ -6,47 +6,40 @@
 - Each block of [src/](../src) has a list of properties, and SymbiYosys looks for an input that breaks one.
 - The RTL is used unchanged. The property files only watch it.
 - The mutants test the properties: each one plants an error in the RTL, and a proof must fail because of it.
-- `make formal B=arb T="prove cover"` runs one block in about 2 seconds. `make mutate B=arb` runs its mutants.
 
 ## Proof blocks
 
-Each block has a job file `<block>.sby`, a property file `fv_<block>.v` and a mutant list `mutants/<block>.yaml`.
+One row per block of the chip, and one for a whole protocol program.
 
-| Block | Files | What the proof protects against |
-|---|---|---|
-| alu | [job](alu.sby), [properties](fv_alu.v), [mutants](mutants/alu.yaml) | a wrong result or flag from an arithmetic instruction |
-| arb | [job](arb.sby), [properties](fv_arb.v), [mutants](mutants/arb.yaml) | two readers of the program memory at once, or an engine that waits too long |
-| epins | [job](epins.sby), [properties](fv_epins.v), [mutants](mutants/epins.yaml) | an engine that sees the wrong pin, or misses or repeats an edge |
-| eth_rx | [job](eth_rx.sby), [properties](fv_eth_rx.v), [mutants](mutants/eth_rx.yaml) | a received Ethernet frame stored wrongly, or marked good when it is not |
-| feed | [job](feed.sby), [properties](fv_feed.v), [mutants](mutants/feed.yaml) | bytes from memory that reach an engine twice, out of order or not at all |
-| fifo | [job](fifo.sby), [properties](fv_fifo.v), [mutants](mutants/fifo.yaml) | lost, repeated or reordered bytes between host and engine |
-| lfsr | [job](lfsr.sby), [properties](fv_lfsr.v), [mutants](mutants/lfsr.yaml) | a wrong checksum step, or two engines that disturb each other's step |
-| link | [job](link.sby), [properties](fv_link.v), [mutants](mutants/link.yaml) | host bytes, in any order or timing, that put the chip in a forbidden state |
-| mem | [job](mem.sby), [properties](fv_mem.v), [mutants](mutants/mem.yaml) | a read that does not return the last word written |
-| pins | [job](pins.sby), [properties](fv_pins.v), [mutants](mutants/pins.yaml) | a pad driven by an engine that does not own it |
-| seq | [job](seq.sby), property files below, [mutants](mutants/seq.yaml) | a lost event, a late instruction fetch or a wrongly decoded instruction |
-| shift | [job](shift.sby), [properties](fv_shift.v), [mutants](mutants/shift.yaml) | a bit shifted twice, lost or counted wrongly |
-| sig | [job](sig.sby), [properties](fv_sig.v), [mutants](mutants/sig.yaml) | a shared flag that changes without a set or a clear |
-| timer | [job](timer.sby), [properties](fv_timer.v), [mutants](mutants/timer.yaml) | a tick one clock early or late, or a bit rate that drifts |
-| top | [job](top.sby), [properties](fv_top.v), [mutants](mutants/top.yaml) | a pad that drives after reset before the host has enabled it |
+- Job: the SymbiYosys file that starts the proofs. Properties: what must always hold. Mutants: planted errors; a proof must fail for each.
+- An "equivalent" mutant changes the text of the RTL but not what it does, so no proof can fail. The reason is in its file.
+- Run one block: `make formal B=alu`, its mutants: `make mutate B=alu`. All blocks: `./cleo.sh formal BLOCK=all`.
 
-The sequencer is the largest block, so its properties are split over four files:
+<!-- formal-blocks:begin -->
 
-| File | What it is | What it checks |
-|---|---|---|
-| [fv_seq_dec.v](fv_seq_dec.v) | decoder | every 16-bit word is decoded as [isa.yaml](../docs/spec/isa.yaml) says |
-| [fv_seq_evt.v](fv_seq_evt.v) | events | no event is lost or used twice, and an overrun is reported |
-| [fv_seq_fetch.v](fv_seq_fetch.v) | fetch | the next instruction arrives within the promised number of clocks |
-| [fv_seq_wch.v](fv_seq_wch.v) | watchers, trap, halt | a watcher fires only when enabled, and a stopped engine stays stopped |
+| Block | What it proves | Job | Property files | Mutants | Result |
+|---|---|---|---|---|---|
+| `alu` | every arithmetic<br>instruction gives the<br>result and the flags of<br>the instruction set | [alu.sby](alu.sby) | [fv_alu.v](fv_alu.v) | [alu.yaml](mutants/alu.yaml) | [PASS](RESULTS.md#alu-2026-11-30): 11 properties,<br>36 covers; 18 of 18<br>mutants caught |
+| `arb` | one reader of the program<br>memory at a time; an<br>engine waits at most until<br>its next slot | [arb.sby](arb.sby) | [fv_arb.v](fv_arb.v) | [arb.yaml](mutants/arb.yaml) | [PASS](RESULTS.md#arb-2026-11-19): 15 properties,<br>20 covers; 6 of 6<br>mutants caught |
+| `epins` | an engine sees the pin it<br>asked for, and every edge<br>once | [epins.sby](epins.sby) | [fv_epins.v](fv_epins.v) | [epins.yaml](mutants/epins.yaml) | [PASS](RESULTS.md#epins-2026-11-19): 9 properties,<br>17 covers; 26 of 26<br>mutants caught |
+| `eth_rx` | a received Ethernet frame<br>is stored complete and in<br>order, and is marked good<br>only if it is | [eth_rx.sby](eth_rx.sby) | [fv_eth_rx.v](fv_eth_rx.v) | [eth_rx.yaml](mutants/eth_rx.yaml) | [PASS](RESULTS.md#eth_rx-2026-12-18): 43 properties,<br>48 covers; 43 of 44<br>mutants caught, 1<br>equivalent |
+| `feed` | bytes from memory reach an<br>engine once, in order, and<br>none is lost | [feed.sby](feed.sby) | [fv_feed.v](fv_feed.v) | [feed.yaml](mutants/feed.yaml) | [PASS](RESULTS.md#feed-2026-12-01): 19 properties,<br>20 covers; 27 of 28<br>mutants caught, 1<br>equivalent |
+| `fifo` | no byte between host and<br>engine is lost, repeated<br>or reordered | [fifo.sby](fifo.sby) | [fv_fifo.v](fv_fifo.v) | [fifo.yaml](mutants/fifo.yaml) | [PASS](RESULTS.md#fifo-2026-11-19): 8 properties,<br>10 covers; 14 of 14<br>mutants caught |
+| `lfsr` | each checksum step is<br>right, and two engines do<br>not disturb each other | [lfsr.sby](lfsr.sby) | [fv_lfsr.v](fv_lfsr.v) | [lfsr.yaml](mutants/lfsr.yaml) | [PASS](RESULTS.md#lfsr-2026-11-19): 5 properties,<br>6 covers; 11 of 11<br>mutants caught |
+| `link` | no host bytes, in any<br>order or timing, put the<br>chip in a forbidden state | [link.sby](link.sby) | [fv_link.v](fv_link.v) | [link.yaml](mutants/link.yaml) | [PASS](RESULTS.md#link-2026-12-18): 23 properties,<br>34 covers; 44 of 44<br>mutants caught |
+| `mem` | a read returns the last<br>word written | [mem.sby](mem.sby) | [fv_mem.v](fv_mem.v) | [mem.yaml](mutants/mem.yaml) | [PASS](RESULTS.md#mem-2026-11-30): 1 property, 2<br>covers; 9 of 10<br>mutants caught, 1<br>equivalent |
+| `pins` | only the owner of a pad<br>drives it | [pins.sby](pins.sby) | [fv_pins.v](fv_pins.v) | [pins.yaml](mutants/pins.yaml) | [PASS](RESULTS.md#pins-2026-11-19): 10 properties,<br>15 covers; 20 of 20<br>mutants caught |
+| `seq` | no event is lost, each<br>instruction is ready in<br>time, and each word is<br>decoded as [isa.yaml](../docs/spec/isa.yaml) says | [seq.sby](seq.sby) | [fv_seq_dec.v](fv_seq_dec.v):<br>decoder<br>[fv_seq_evt.v](fv_seq_evt.v):<br>events<br>[fv_seq_fetch.v](fv_seq_fetch.v):<br>fetch<br>[fv_seq_wch.v](fv_seq_wch.v):<br>watchers, trap,<br>halt | [seq.yaml](mutants/seq.yaml) | [PASS](RESULTS.md#seq-2026-11-25): 56 properties,<br>83 covers; 47 of 49<br>mutants caught, 2<br>equivalent |
+| `shift` | each bit is shifted once<br>and counted once | [shift.sby](shift.sby) | [fv_shift.v](fv_shift.v) | [shift.yaml](mutants/shift.yaml) | [PASS](RESULTS.md#shift-2026-11-19): 7 properties,<br>8 covers; 21 of 21<br>mutants caught |
+| `sig` | a shared flag changes only<br>by a set or a clear | [sig.sby](sig.sby) | [fv_sig.v](fv_sig.v) | [sig.yaml](mutants/sig.yaml) | [PASS](RESULTS.md#sig-2026-12-08): 6 properties,<br>6 covers; 10 of 10<br>mutants caught |
+| `timer` | every tick comes in its<br>clock, and a bit rate does<br>not drift | [timer.sby](timer.sby) | [fv_timer.v](fv_timer.v) | [timer.yaml](mutants/timer.yaml) | [PASS](RESULTS.md#timer-2026-11-30): 12 properties,<br>16 covers; 20 of 20<br>mutants caught |
+| `top` | after reset no pad drives<br>before the host enables<br>it, from any state at<br>power-up | [top.sby](top.sby) | [fv_top.v](fv_top.v) | [top.yaml](mutants/top.yaml) | [PASS](RESULTS.md#top-2026-12-18): 7 properties,<br>8 covers; 11 of 11<br>mutants caught |
+| `uart_tx`, a program | every byte leaves the<br>program [uart_tx.s](../docs/spec/programs/uart_tx.s) with the<br>right bits, bit times and<br>no gap (8N1, 11 clocks per<br>bit) | [uart_tx.sby](uart_tx.sby) | [fv_uart_tx.v](fv_uart_tx.v) | [uart_tx.yaml](mutants/uart_tx.yaml) | [PASS](RESULTS.md#uart_tx-2026-12-30): 15 properties,<br>15 covers; 25 of 26<br>mutants caught, 1<br>equivalent |
 
-## One protocol program
+<!-- formal-blocks:end -->
 
-| Program | Files | What the proof protects against |
-|---|---|---|
-| uart_tx | [job](uart_tx.sby), [properties](fv_uart_tx.v), [program words](uart_tx_prog.vh), [mutants](mutants/uart_tx.yaml) | a byte that leaves [uart_tx.s](../docs/spec/programs/uart_tx.s) with a wrong bit, a wrong bit time or a gap |
-
-- It runs the real program on the whole engine, at 11 clocks per bit. The words come from the assembler ([formal_prog.py](../scripts/formal_prog.py)).
-- What it shows and assumes: [verification 3](../docs/10_verification.md#one-program-proven-uart_txs).
+- The sequencer `seq` is the largest block, so its properties are in four files.
+- `uart_tx` runs the real program on the whole engine. Its [words](uart_tx_prog.vh) come from the assembler ([formal_prog.py](../scripts/formal_prog.py)). What it shows and assumes: [verification 3](../docs/10_verification.md#one-program-proven-uart_txs).
 
 ## Shared helper files
 

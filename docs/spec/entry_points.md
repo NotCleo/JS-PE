@@ -67,6 +67,7 @@ The audit behind [cleo.sh](../../cleo.sh): each script, make target, board examp
 | [scripts/repo_tree.py](../../scripts/repo_tree.py) | `refresh-docs` |
 | [scripts/scn_load.py](../../scripts/scn_load.py) | `docs` |
 | [scripts/sigrok_run.py](../../scripts/sigrok_run.py) | `sigrok` |
+| [scripts/test_index.py](../../scripts/test_index.py) | `docs`, `refresh-docs` |
 | [scripts/tutorial_check.py](../../scripts/tutorial_check.py) | `docs` |
 | [scripts/usbip_cleo.py](../../scripts/usbip_cleo.py) | `interop` |
 | [scripts/workspace_check.sh](../../scripts/workspace_check.sh) | `check`, `check-full` |
