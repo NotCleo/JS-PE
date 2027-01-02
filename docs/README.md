@@ -86,6 +86,7 @@ The numbers are the order in which a judge or a new reader is most likely to ope
 | [images/margin_uart_rx_bit16.svg](images/margin_uart_rx_bit16.svg) | the same at 16 clocks per bit | verification |
 | [images/margin_spi_tgt.svg](images/margin_spi_tgt.svg) | SPI target, clock rate against set-up time | verification |
 | [images/joybus_rtl.svg](images/joybus_rtl.svg) | four commands and three replies, recorded from the RTL | demo of a new protocol |
+| [images/get_started.svg](images/get_started.svg), [images/get_started.cast](images/get_started.cast) | the terminal recording of [Get Started](../README.md#get-started) and its data | README |
 | [images/margin_can_rx.svg](images/margin_can_rx.svg) | CAN receiver, clock error against sync jump | verification |
 
 The drawings of the chip and the protocols are in [diagrams/](../diagrams/README.md).

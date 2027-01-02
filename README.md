@@ -397,7 +397,7 @@ git clone https://github.com/NotCleo/JS-PE && cd JS-PE
 
 <img width="100%" alt="Terminal recording: clone, setup, check, list, help and one run-protocol, in a new Ubuntu container" src="docs/images/get_started.svg">
 
-*A new Ubuntu 24.04 container with its real output. Waits are shortened; the real time is under each command.*
+*A new Ubuntu 24.04 container on a CI computer, with its real output. Waits are shortened; the real time is under each command.*
 
 - Tried on Ubuntu 22.04 and 24.04, Debian 12 and Fedora, each on x86-64 in a clean container ([setup run](https://github.com/NotCleo/JS-PE/actions/runs/53051630777)). Not tried: macOS and ARM64.
 - On any other system `./cleo.sh setup --docker` uses the project's image.

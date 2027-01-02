@@ -1,5 +1,5 @@
 # Terminal recording of README's "Get Started": docs/images/get_started.cast (asciinema v2) and the animated SVG drawn from it.
-# usage: terminal.py record   a new ubuntu:24.04 container clones this commit and runs COMMANDS, 10 to 30 min, depending on the network; needs docker
+# usage: terminal.py record   a new ubuntu:24.04 container clones this commit and runs COMMANDS, needs docker; in CI: workflow setup with "recording", 8 min
 #        terminal.py draw     the SVG from the cast, 1 s
 import html, json, os, pty, re, subprocess, sys, tempfile, time
 
@@ -51,10 +51,12 @@ def record():
                 out.append([round(t, 3), "m", "%d" % round(took)])
         finally:
             subprocess.run(["docker", "stop", "-t", "1", NAME], stdout=subprocess.DEVNULL)
-    if bad:
-        sys.exit("a command failed: nothing written")
-    with open(CAST, "w") as f:
+    path = os.path.join(ROOT, "build", "failed.cast") if bad else CAST
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w") as f:
         f.write(json.dumps({"version": 2, "width": COLS, "height": ROWS, "title": "Cleo: get started"}) + "\n" + "".join(json.dumps(e) + "\n" for e in out))
+    if bad:
+        sys.exit("a command failed: see build/failed.cast")
 
 
 def lines_of(events):  # (time share, text) for each line; a line that is rewritten in place keeps its last text
