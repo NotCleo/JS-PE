@@ -427,7 +427,7 @@ def check_em_dash(out):  # D579: a colon, comma, parentheses or full stop instea
 def check_markers(out):  # D662: every tracked text file, the frozen ones too; "=======" counts only on a line of its own
     ls = subprocess.run(["git", "ls-files", "-z"], capture_output=True, text=True, check=True).stdout.split("\0")
     n = 0
-    for p in filter(os.path.isfile, ls):
+    for p in filter(os.path.isfile, dict.fromkeys(ls)):  # git lists a file in conflict three times
         data = open(p, "rb").read()
         if b"\0" in data:
             continue
