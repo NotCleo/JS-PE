@@ -40,7 +40,8 @@ jobs:
       fail-fast: false
       matrix:
         image: ${{ fromJSON(github.event.inputs.images || '["ubuntu:24.04"]') }}
-    name: fresh ${{ matrix.image }}
+        clone: [full, depth 1]  # with --depth 1 there are no tags: setup has to fetch them
+    name: fresh ${{ matrix.image }}, ${{ matrix.clone }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
@@ -55,7 +56,8 @@ jobs:
           if command -v apt-get > /dev/null; then apt-get update -qq; apt-get install -y -qq --no-install-recommends git > /dev/null
           else dnf install -y -q git > /dev/null; fi
           git config --global --add safe.directory '*'
-          git clone -q /src /root/JS-PE; cd /root/JS-PE
+          if [ "$1" = full ]; then git clone -q /src /root/JS-PE; else git clone -q --depth 1 --no-tags file:///src /root/JS-PE; fi
+          cd /root/JS-PE
           rc=0; ./cleo.sh check < /dev/null || rc=$?
           [ $rc = 2 ] || { echo "check without setup: status $rc, expected 2"; exit 1; }
           ./cleo.sh setup --yes && ./cleo.sh check
@@ -64,6 +66,7 @@ jobs:
           rc=0; ./cleo.sh --quiet assemble PROTOCOL=no_such_program || rc=$?
           [ $rc = 1 ] || { echo "a failing task: status $rc, expected 1"; exit 1; }
           ./cleo.sh assemble scenario trial-draw --quiet --jobs 2
+          ./cleo.sh run-protocol PROTOCOL=spi_ctrl
           test -z "$(git status --porcelain)"
           T
-          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/ci:ro" ${{ matrix.image }} bash /ci/fresh.sh
+          docker run --rm -v "$PWD:/src:ro" -v "$RUNNER_TEMP:/ci:ro" ${{ matrix.image }} bash /ci/fresh.sh '${{ matrix.clone }}'

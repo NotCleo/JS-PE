@@ -5369,6 +5369,20 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Cost: no chip change
 - Affects: D651
 
+### D659
+
+2027-01-02
+
+- `./cleo.sh setup` fetches the tags when `rtl-freeze` is missing: a clone with `--depth 1`, a CI checkout and a Codespace have none, and `make check` compares `src/` with that tag. In a shallow clone it fetches the tagged commits only, not the history.
+- `make freeze-check` is the comparison as a target of its own. Without the tag it says so and names the command; before, the message of git and a hint about versions sent the reader the wrong way.
+- In a source ZIP there is no git. The comparison, the index of files/ and doc_lint are skipped there, with a note and the word SKIPPED in the result; all other checks run.
+- doc_lint does not look up the commits named in the pages when the clone is shallow, and says so. Full clones and the docs workflow still do.
+- The setup workflow runs both kinds of clone on a fresh computer.
+- `check` prints its table once, at the end; until then the names of the checks as they start.
+- Rejected: a copy of the frozen checksums in the repository, so that the ZIP can be compared too (a second source beside the tag)
+- Cost: no chip change; one more CI job of about 5 minutes
+- Affects: D445, D652
+
 ### D660
 
 2027-01-02

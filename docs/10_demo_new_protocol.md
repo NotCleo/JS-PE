@@ -76,8 +76,9 @@ python3 sw/jspe_asm.py docs/spec/programs/joybus_dev.s -o build/joybus_dev
 grep -E '^(deadline|assume)' build/joybus_dev.lst
 ```
 
+The program has 90 words and uses one engine. All 9 deadlines are met:
+
 ```text
-90 words, 1 engines, 9 deadlines ok
 deadline joybus_dev.s:54  n=99 bound=69 path=straight
 deadline joybus_dev.s:69  n=99 bound=9 path=straight
 deadline joybus_dev.s:73  n=99 bound=61 path=straight

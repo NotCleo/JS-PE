@@ -111,7 +111,7 @@ def v03_iss_tests():
         "bin": (384, 70, 120, 96, ".bin image", ["Words, pads,", "registers"], "mem"),
         "iss": (540, 70, 170, 96, "sw/jspe_iss.py", ["Cycle-accurate ISS,", "written from the spec"], "cleo"),
         "mod": (540, 220, 170, 96, "Bus models", ["sw/tests/models.py,", "from the standards"], "hip"),
-        "ok": (756, 70, 176, 96, "pytest", ["4 335 pass; 716 slow", "ones pass too"], "test")},
+        "ok": (756, 70, 176, 96, "pytest", ["4 337 pass; 716 slow", "ones pass too"], "test")},
         "GitHub Actions: verify.yaml (make swtest), full.yaml (slow)", (20, 24, 924, 312))
     h(d, B["s"], B["asm"], 48, "mem", 1)
     h(d, B["asm"], B["bin"], 48, "mem", 2)

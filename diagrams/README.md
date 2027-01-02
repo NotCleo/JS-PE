@@ -3034,7 +3034,7 @@ Sources: docs/08_verification.md sections 1, 2, 7 and 9; diagrams 1–22
 | 2 | -D → constants | NAME=value replaces an .equ in every file, file.s:NAME=value in one file. CLK_HZ is the clock the chip will get |
 | 3 | Constants → encode | Labels are placed and each instruction is encoded with the tables generated from isa.yaml |
 | 4 | Encode → bound check | For each .deadline, the slowest path from one guard to the next, with the slowest memory timing of the slot map |
-| 5 | Check → .bin and .lst | All paths are in time: "8 words, 1 engines, 1 deadlines ok" for uart_tx.s. The .hex file holds the same words as text |
+| 5 | Check → .bin and .lst | All paths are in time: 8 words, one engine and its deadline for uart_tx.s. The .hex file holds the same words as text |
 | 6 | Check → error | One path can be late: the line, the deadline and the bound are printed, and nothing is written |
 
 **Use the image**
