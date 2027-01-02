@@ -1,5 +1,5 @@
 # Terminal recording of README's "Get Started": docs/images/get_started.cast (asciinema v2) and the animated SVG drawn from it.
-# usage: terminal.py record   a new ubuntu:24.04 container clones this commit and runs COMMANDS, about 8 min, needs docker and network
+# usage: terminal.py record   a new ubuntu:24.04 container clones this commit and runs COMMANDS, 10 to 30 min, depending on the network; needs docker
 #        terminal.py draw     the SVG from the cast, 1 s
 import html, json, os, pty, re, subprocess, sys, tempfile, time
 
@@ -36,10 +36,10 @@ def record():
         subprocess.run(["git", "-C", d + "/src.git", "update-ref", "refs/heads/main", head], check=True)
         subprocess.run(["git", "-C", d + "/src.git", "symbolic-ref", "HEAD", "refs/heads/main"], check=True)
         os.chmod(d, 0o755)
-        subprocess.run(["docker", "run", "-d", "--rm", "--cpus=8", "--name", NAME, "-v", d + ":/src:ro", "ubuntu:24.04", "sleep", "3600"], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(["docker", "run", "-d", "--rm", "--network", "host", "--cpus=4", "--cpu-shares=256", "--name", NAME, "-v", d + ":/src:ro", "ubuntu:24.04", "sleep", "7200"], check=True, stdout=subprocess.DEVNULL)
         try:
             prep = "apt-get update -q && apt-get install -qy git ca-certificates && git config --global safe.directory '*' && git config --global url.file:///src/src.git.insteadOf https://github.com/NotCleo/JS-PE"
-            subprocess.run(["docker", "exec", NAME, "bash", "-c", prep], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            subprocess.run(["docker", "exec", NAME, "bash", "-c", prep], check=True, stdout=subprocess.DEVNULL)
             out, t, bad = [], 0.0, 0
             for i, c in enumerate(COMMANDS):
                 parts, took, code = run(("cd /root; " if i == 0 else "cd /root/JS-PE; ") + c)
