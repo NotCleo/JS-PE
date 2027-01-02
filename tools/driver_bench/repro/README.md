@@ -1,6 +1,6 @@
 # The findings again, without Cleo
 
-[Findings](../../../docs/09_driver_bench.md#4-findings-in-the-drivers-and-in-openocd) · [Bench](../README.md)
+[Findings](../../../docs/11_driver_bench.md#4-findings-in-the-drivers-and-in-openocd) · [Bench](../README.md)
 
 - Small programs that show findings 1 to 4 of the driver bench with as little around them as possible: no Cleo, no bridge, no RTL, no slowed bus.
 - The drivers, the kernel (7.0.0-48-generic) and OpenOCD are the unmodified ones of the bench.

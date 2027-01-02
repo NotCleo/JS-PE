@@ -393,7 +393,7 @@ def pages(es, ui, n, left=0):
     head = ["# Cleo: the prompts, in order\n",
             f"**{len(es)} prompts** typed into Claude Code for this project from {a} to {b}, by day, with the time in IST (UTC+5:30). "
             "Source: the local session logs and the typing history. "
-            "How the prompts were used: [AI usage](../../21_ai_usage.md).\n",
+            "How the prompts were used: [AI usage](../../20_ai_usage.md).\n",
             "| Month | Prompts |\n| :--- | ---: |\n" + "".join(f"| {('[%s](%s.md)' % (m, m)) if split else m} | {k} |\n" for m, k in sorted(per.items())),
             "## How Claude Code was set up for this project\n",
             SETUP,
@@ -403,7 +403,7 @@ def pages(es, ui, n, left=0):
             f"- Claude Code deletes its session logs after 30 days. {gone} prompts, most of them before {logs}, come from the typing history alone. "
             + (f"It kept {plan} long pastes only as a number of lines; their text here is from the planned prompt list in git, and each one says so.\n" if plan else "\n")
             + (f"- The text of {marks} paste{'s' * (marks != 1)}, shown as `[Pasted text #1 +15 lines]`.\n" if marks else "") +
-            (f"- {left} more prompt{'s are' if left != 1 else ' is'} left out as a whole: the ones about work that was withdrawn from the repository (D557 in [decisions](../../18_decisions.md)), and others we chose not to publish. The numbers run on without a gap.\n" if left else "") +
+            (f"- {left} more prompt{'s are' if left != 1 else ' is'} left out as a whole: the ones about work that was withdrawn from the repository (D557 in [decisions](../../22_decisions.md)), and others we chose not to publish. The numbers run on without a gap.\n" if left else "") +
             "- Days without a prompt in this list: " + (", ".join(f"{d:%Y-%m-%d}" for d in empty) or "none") + ".\n",
             "**What was taken out before publishing, and why**\n",
             "| Shown as | What it was | Times |\n| :--- | :--- | ---: |\n"

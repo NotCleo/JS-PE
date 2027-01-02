@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Do these programs fit on the chip together? Builds each one with the assembler, reads what it uses, looks for free engines and
-# addresses, then assembles the whole image. No rule here changes the assembler. docs/12_budgets.md explains the result.
+# addresses, then assembles the whole image. No rule here changes the assembler. docs/09_budgets.md explains the result.
 # usage: fit.py prog ... [-D [file.s:]NAME=v] [--slots 0,1,0,1] [--clk HZ] [--wired uio0,ui1] [--fixed] [-o build/name]
 #   prog: a name in docs/spec/programs or a path to a .s file; --wired: pads that two programs share on purpose;
 #   --fixed: engines and addresses stay as they are written. Exit status: 0 fits, 1 does not fit, 2 wrong call

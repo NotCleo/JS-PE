@@ -1,13 +1,13 @@
 # Program sizes and load times
 
-One row for each of the 113 protocol programs in this folder, built with its default options: the 112 of the submitted set and `joybus_dev.s`, the [demo of a new protocol](../../10_demo_new_protocol.md).
-What each program does: [05_protocols.md](../../05_protocols.md).
+One row for each of the 113 protocol programs in this folder, built with its default options: the 112 of the submitted set and `joybus_dev.s`, the [demo of a new protocol](../../05_demo_new_protocol.md).
+What each program does: [07_protocols.md](../../07_protocols.md).
 
 - Words: 16-bit words of program memory, out of 512. An option (`-D`) can change them.
 - `.bin`: the image file in bytes, with its header, the register settings and the start-up instructions.
 - Link bytes: all bytes on the host link during `load()` of [host/jspe.py](../../../host/jspe.py) into a chip fresh from reset, in both directions: command headers, program words, the read-back of every word, settings and start.
 - Load time = link bytes x 10 bits x clocks per bit / 50 MHz. The link starts at 16 clocks per bit; 4 is its fastest setting and needs the PIO port of the loader.
-- The table of measured load times in [06_timing.md](../../06_timing.md#load-time-of-every-program) differs by a few bytes: it includes a `SYNC` and the chip's answer times, and leaves out the four state registers that `load()` reads first.
+- The table of measured load times in [15_timing.md](../../15_timing.md#load-time-of-every-program) differs by a few bytes: it includes a `SYNC` and the chip's answer times, and leaves out the four state registers that `load()` reads first.
 - The time leaves out what the RP2350 spends in Python between commands. Nothing has been measured on a board.
 
 | Protocol (mode) | File | Words | `.bin` bytes | Link bytes | Load, 16 clk/bit (ms) | Load, 4 clk/bit (ms) |

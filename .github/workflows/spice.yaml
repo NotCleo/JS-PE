@@ -1,6 +1,6 @@
 name: spice
 
-# D615: every external circuit of docs/07_wiring.md runs in ngspice; each value is compared with its calculation and its limit
+# D615: every external circuit of docs/18_wiring.md runs in ngspice; each value is compared with its calculation and its limit
 on:
   push:
     branches: ['**']
@@ -8,7 +8,7 @@ on:
       - 'diagrams/06_schematics/spice/**'
       - 'diagrams/gen/spice*.py'
       - 'diagrams/gen/parts.py'
-      - 'docs/07_wiring.md'
+      - 'docs/18_wiring.md'
       - 'scripts/mdblock.py'
       - '.github/workflows/spice.yaml'
   workflow_dispatch:

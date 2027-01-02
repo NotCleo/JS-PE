@@ -69,21 +69,21 @@ def test_trial_tests_are_counted_apart(tmp_path, monkeypatch):
 
 
 def private_names_and_run_index(tmp_path, monkeypatch):
-    # local-only file names stay out of tracked files; a run id cited under docs/ needs a line in 23_log_index.md (D575)
+    # local-only file names stay out of tracked files; a run id cited under docs/ needs a line in 24_log_index.md (D575)
     monkeypatch.chdir(tmp_path)
     raw, notes, form = doc_lint.PRIVATE
     a, b, c = "51000000001", "51000000002", "51000000003"
-    put(tmp_path / "docs/23_log_index.md", "| [%s](x) |\n" % a)
+    put(tmp_path / "docs/24_log_index.md", "| [%s](x) |\n" % a)
     put(tmp_path / "docs/a.md", "run %s, run %s. Job 151000000009, 51000000004.5\n" % (a, b))
     put(tmp_path / "docs/spec/b.yaml", "run: %s\n" % c)
-    put(tmp_path / "docs/18_decisions.md", "see %s\n" % notes)
+    put(tmp_path / "docs/22_decisions.md", "see %s\n" % notes)
     put(tmp_path / "README.md", "%s/x\n%s\n%s.md\n" % (raw, notes, form))
     put(tmp_path / "docs/untracked.md", "51000000005 %s\n" % form)
     subprocess.run(["git", "init", "-q"], check=True)
-    subprocess.run(["git", "add", "docs/23_log_index.md", "docs/a.md", "docs/spec", "docs/18_decisions.md", "README.md"], check=True)
+    subprocess.run(["git", "add", "docs/24_log_index.md", "docs/a.md", "docs/spec", "docs/22_decisions.md", "README.md"], check=True)
     out = []
     doc_lint.check_run_index(out)
-    assert out == ["docs/23_log_index.md: run %s is not indexed, cited in %s" % x for x in ((b, "docs/a.md"), (c, "docs/spec/b.yaml"))]
+    assert out == ["docs/24_log_index.md: run %s is not indexed, cited in %s" % x for x in ((b, "docs/a.md"), (c, "docs/spec/b.yaml"))]
     out = []
     doc_lint.check_private(out)
     assert out == ["README.md:%d: private name %s" % x for x in ((1, raw), (2, notes), (3, form))]
@@ -135,10 +135,10 @@ def stale_and_stray_numbers_are_found(tmp_path, monkeypatch):
     # a number that differs from its source is rewritten, in text, in a table and across <br>; a count that no rule knows is named (D654)
     monkeypatch.chdir(tmp_path)
     put(tmp_path / "README.md", "It has 9 formal properties and 7 system tests.\n\n| a |\n|---|\n| fills 1.5 % of the<br>core |\n")
-    put(tmp_path / "docs/20_story.md", "On that day 9 formal properties.\n")
+    put(tmp_path / "docs/21_story.md", "On that day 9 formal properties.\n")
     subprocess.run(["git", "init", "-q"], check=True)
     subprocess.run(["git", "add", "."], check=True)
-    monkeypatch.setattr(doc_lint, "DOCS", ["README.md", "docs/20_story.md"])
+    monkeypatch.setattr(doc_lint, "DOCS", ["README.md", "docs/21_story.md"])
     monkeypatch.setattr(page_numbers, "CODE", [])
     monkeypatch.setattr(page_numbers, "RULES", "{props} formal properties\nfills {util} % of the core\n")
     monkeypatch.setattr(page_numbers, "blocks", lambda n: [])

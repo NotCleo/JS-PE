@@ -1,6 +1,6 @@
 * I2C pull-ups: rise time against bus capacitance
 * Which pull-up meets the rise time at 100 kHz, 400 kHz and 1 MHz, and still lets the pad pull the bus low?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b i2c_rise.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b i2c_rise.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 .param Cb=25p

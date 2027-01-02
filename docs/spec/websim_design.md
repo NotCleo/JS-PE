@@ -1,15 +1,15 @@
 # Simulator in the browser: design note
 
-Cleo's RTL as WebAssembly on one page of the website, with a board, parts, an editor and waveforms. Decision [D656](../18_decisions.md#d656); source in [web/sim/](../../web/sim/README.md).
+Cleo's RTL as WebAssembly on one page of the website, with a board, parts, an editor and waveforms. Decision [D656](../22_decisions.md#d656); source in [simulator/](../../simulator/README.md).
 
 ## Parts of it
 
 | Part | Folder | What it does |
 |---|---|---|
-| Chip | `web/sim/model/` | src/ as it is, translated by Verilator, compiled by Emscripten; a C interface around it |
-| Page | `web/sim/app/` | HTML, CSS and JavaScript modules without a framework; the chip runs in a worker, the page only draws |
-| Tests | `web/sim/test/` | recorder for Icarus, replay in Node, page tests in Chrome and Firefox |
-| Build | `web/sim/build.sh` | writes the static page into `build/sim/www/`; the website's build calls it too |
+| Chip | `simulator/model/` | src/ as it is, translated by Verilator, compiled by Emscripten; a C interface around it |
+| Page | `simulator/app/` | HTML, CSS and JavaScript modules without a framework; the chip runs in a worker, the page only draws |
+| Tests | `simulator/test/` | recorder for Icarus, replay in Node, page tests in Chrome and Firefox |
+| Build | `simulator/build.sh` | writes the static page into `build/sim/www/`; the website's build calls it too |
 
 ## Rules
 

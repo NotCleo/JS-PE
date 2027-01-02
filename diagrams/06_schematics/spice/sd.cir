@@ -1,6 +1,6 @@
 * SD card: pull-up on MISO
 * Does the free data line read as 1?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b sd.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b sd.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

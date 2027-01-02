@@ -1,5 +1,5 @@
 # Game controller emulation: a console on a Joybus line asks four times, the chip is the controller (joybus_dev.s,
-# docs/10_demo_new_protocol.md). The host supplies one report: A and Z pressed, C-right, stick at +80 / -80.
+# docs/05_demo_new_protocol.md). The host supplies one report: A and Z pressed, C-right, stick at +80 / -80.
 # Reports are taken from the engine's FIFO between frames. Board: the console or its stand-in and a pull-up sit on uio[7].
 name: joybus_pad
 clk_hz: 50000000

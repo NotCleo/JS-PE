@@ -83,7 +83,7 @@ The sections below explain each step.
 | RTL, Hardcaml | [src_hardcaml/](../src_hardcaml/README.md) | sections 1, 8 |
 | Tests and proofs | [sw/tests/](../sw/tests), [test/](../test/README.md), [formal/](../formal) | sections 3, 7 |
 | Host library and demos | [host/jspe.py](../host/jspe.py), [host/examples/](../host/examples/README.md) | sections 9, 10 |
-| Wiring, schematics, SPICE | [docs/07_wiring.md](../docs/07_wiring.md), [diagrams/](../diagrams/README.md) | sections 4, 9 |
+| Wiring, schematics, SPICE | [docs/18_wiring.md](../docs/18_wiring.md), [diagrams/](../diagrams/README.md) | sections 4, 9 |
 | Layout and sign-off files | [files/](../files/README.md) | section 8 |
 
 ## 1. Install
@@ -420,7 +420,7 @@ The steps use the UART transmitter. Each step says what to change for another pr
 
 ### 3.1 Pick a program
 
-Look in the [table of every protocol](../docs/05_protocols.md#2-every-protocol). One row is one protocol in one role, such as controller or target.
+Look in the [table of every protocol](../docs/07_protocols.md#2-every-protocol). One row is one protocol in one role, such as controller or target.
 
 | Column | What to take from it |
 |---|---|
@@ -430,7 +430,7 @@ Look in the [table of every protocol](../docs/05_protocols.md#2-every-protocol).
 | Wiring | the drawing of its circuit, or "direct" if it needs no parts |
 | Waveform | the picture you should get |
 
-The family parts below that table, for example [SPI](../docs/05_protocols.md#fam-spi), name the test files of each program.
+The family parts below that table, for example [SPI](../docs/07_protocols.md#fam-spi), name the test files of each program.
 
 ### 3.2 Assemble it
 
@@ -487,7 +487,7 @@ make scenario S=scenarios/uart_echo.yaml BACKEND=rtl
 
 Expected: on the simulator one PASS line per expectation and then `PASS uart_echo`, in under 1 s. On the RTL `PASS: PASS 1, FAIL 0, SKIP 0 of 1`, in 6 s.
 
-- There are 8 files in [scenarios/](../scenarios). For another protocol, copy the nearest one and change the program, its options and its pads. The format is in [software 6](../docs/22_software.md#6-cold-start-and-scenario-runner).
+- There are 8 files in [scenarios/](../scenarios). For another protocol, copy the nearest one and change the program, its options and its pads. The format is in [software 6](../docs/04_software.md#6-cold-start-and-scenario-runner).
 - `rejected` means that the file contradicts itself, for example two engines on one pad.
 
 ### 3.6 Look at the waveform
@@ -501,7 +501,7 @@ surfer test/tb.fst    # or: gtkwave test/tb.fst
 Expected: the pads of the chip and every register, below `tb`. With a container, open the file on your own computer: [1.7](#17-what-stays-on-your-own-machine).
 
 - To record the tests of another protocol, run `make -C test COCOTB_TEST_MODULES=test_spi`. `make test-par` writes no waveform.
-- Compare it with the picture on the [website](https://notcleo.github.io/cleo/gallery/#waveforms). What each signal means: [waveforms](../docs/16_waveforms.md).
+- Compare it with the picture on the [website](https://notcleo.github.io/cleo/gallery/#waveforms). What each signal means: [waveforms](../docs/19_waveforms.md).
 
 ### 3.7 Every way to run a program
 
@@ -537,15 +537,15 @@ After reset every `uio` pad is released and every output is 0, except H_TX, whic
 
 None of these circuits has been built. The drawings follow the pins that the programs use in simulation.
 
-1. Find the pads of the program. They are in its `.pad` lines and in the [IO table](../docs/07_wiring.md#6-io-usage-per-protocol); the table above turns a pad into a header and a pin. To list them:
+1. Find the pads of the program. They are in its `.pad` lines and in the [IO table](../docs/18_wiring.md#6-io-usage-per-protocol); the table above turns a pad into a header and a pin. To list them:
 
    ```sh
    grep -n "^.pad" docs/spec/programs/i2c_ctrl.s
    ```
 
    For I2C this prints SDA on `uio[5]` and SCL on `uio[6]`, both `od` (open drain). They are pins 8 and 9 of the BIDIR header.
-2. Look up the parts in [external parts per protocol](../docs/07_wiring.md#5-external-parts-per-protocol). A protocol that is not in that table connects directly.
-3. Open its schematic and its wiring guide in [wiring 9](../docs/07_wiring.md#9-schematics-and-wiring-guides), for example [I2C](../docs/07_wiring.md#wire-i2c), [RS-485](../docs/07_wiring.md#wire-rs485) or [WS2812](../docs/07_wiring.md#wire-ws2812). The Wiring column of the protocol table has the same links.
+2. Look up the parts in [external parts per protocol](../docs/18_wiring.md#5-external-parts-per-protocol). A protocol that is not in that table connects directly.
+3. Open its schematic and its wiring guide in [wiring 9](../docs/18_wiring.md#9-schematics-and-wiring-guides), for example [I2C](../docs/18_wiring.md#wire-i2c), [RS-485](../docs/18_wiring.md#wire-rs485) or [WS2812](../docs/18_wiring.md#wire-ws2812). The Wiring column of the protocol table has the same links.
 4. Add the pull-up resistors. The chip has none, so every open-drain line needs one to 3.3 V. For I2C use 4.7 kΩ on SDA and on SCL at 400 kHz.
 5. Check the levels. The pads take 3.3 V and are not 5 V tolerant.
    - A 5 V part needs the buffer or divider shown in its schematic.
@@ -587,7 +587,7 @@ An engine holds one instruction, `guard : operation`. When the guard comes true 
 | `.assume armed n` | the protocol guarantees at least n clocks of waiting here |
 | `-D CLK_HZ=50000000` | the clock the image is made for; the loader refuses another |
 
-Everything else, with a program explained clock by clock: [instruction set](../docs/04_isa.md). A step-by-step tutorial for writing programs: [instruction set section 14](../docs/04_isa.md#14-write-your-own-program).
+Everything else, with a program explained clock by clock: [instruction set](../docs/03_isa.md). A step-by-step tutorial for writing programs: [instruction set section 14](../docs/03_isa.md#14-write-your-own-program).
 
 ## 6. Write your own protocol
 
@@ -626,7 +626,7 @@ next, from the repo root (checklist order):
 
 - If sigrok has no decoder for your protocol (`sigrok-cli -L` lists them), add `--ref`: you also get `sw/tests/trial_demo_ref.py`, a reference decoder to write yourself, and no sigrok case.
 - If the program is one side of a bus, you may rename it to `demo_dev.s`: change the name in `prog("...")` and `img_of(["..."])` of the two tests as well. `make check` accepts `demo.s` and `demo_<role>.s`.
-- A complete example, from the description of a bus to a pass on the RTL, with every command and its time: [Joybus, a game controller](../docs/10_demo_new_protocol.md). Replay it with `./cleo.sh demo-joybus`.
+- A complete example, from the description of a bus to a pass on the RTL, with every command and its time: [Joybus, a game controller](../docs/05_demo_new_protocol.md). Replay it with `./cleo.sh demo-joybus`.
 
 The untouched files already pass their tests: they send bytes as a UART at 1 Mbit/s. Change one file at a time and run its test after each change.
 
@@ -638,7 +638,7 @@ The untouched files already pass their tests: they send bytes as a UART at 1 Mbi
 4. Put `.deadline` after each instruction whose follow-up must be ready in time. For the path of a guarded jump that is taken, such as `@c0 : jlo p0, rx`, put it after the first instruction at the target.
 5. Update the word count in the header line; a test checks it.
 
-What each line of these files does: [protocol/README.md](protocol/README.md). To start from a program close to yours, look in [protocols](../docs/05_protocols.md).
+What each line of these files does: [protocol/README.md](protocol/README.md). To start from a program close to yours, look in [protocols](../docs/07_protocols.md).
 
 **Before you run it next to another program**, check that both fit:
 
@@ -647,7 +647,7 @@ What each line of these files does: [protocol/README.md](protocol/README.md). To
 ```
 
 - It names every clash of pads, memory, slots, clock, signal flags and the CRC unit, and checks each `.deadline` in the combined image.
-- Fill in the `budget` line of the header. [What every program uses](../docs/12_budgets.md) also lists the heavy ones: 10BASE-T, USB, MII, LPC and S/PDIF transmit.
+- Fill in the `budget` line of the header. [What every program uses](../docs/09_budgets.md) also lists the heavy ones: 10BASE-T, USB, MII, LPC and S/PDIF transmit.
 - The slot map can change only while all engines are stopped, and an engine with fewer slots waits longer for memory.
 - Give every guard with a time limit a `.deadline`. Without one the checker cannot tell whether your program is still fast enough.
 
@@ -742,7 +742,7 @@ rm docs/spec/programs/demo.s docs/spec/programs/demo_design.md sw/tests/test_tri
 A new protocol does not need this. When a file in `src/` changes:
 
 - `make check` and the [freeze workflow](../.github/workflows/freeze.yaml) fail: they compare `src/` with the tag `rtl-freeze`.
-- The [flexibility trial](../docs/05_protocols.md#8-flexibility-trial) ran on the frozen chip; its result does not carry over to another one.
+- The [flexibility trial](../docs/06_flexibility_trial.md) ran on the frozen chip; its result does not carry over to another one.
 - Every layout, timing and power number belongs to the old netlist.
 
 Run again, cheapest first:
@@ -779,13 +779,13 @@ The echo script below runs in CI against the simulator with a model of the board
 | Tiny Tapeout demo board | RP2350, 3.3 V, with the Cleo chip | USB to the PC |
 | PC | Python 3.11 or newer, `mpremote` (`pip install mpremote`) | USB |
 | Your device | 3.3 V levels, common ground | the Pmod header of its pads |
-| External parts | per protocol: [wiring 5](../docs/07_wiring.md#5-external-parts-per-protocol) | between the header and the device |
+| External parts | per protocol: [wiring 5](../docs/18_wiring.md#5-external-parts-per-protocol) | between the header and the device |
 
 1. Hold BOOT, plug in the board, and copy the [Tiny Tapeout MicroPython file](https://github.com/TinyTapeout/tt-micropython-firmware/releases) to the drive that appears. This erases the files on the board.
    - If it fails: use a USB cable that carries data.
 2. Set all DIP switches to off. The echo needs no Pmod.
-3. The echo needs no wires. For a device, follow [4.2](#42-wire-a-protocol) and its [schematic and wiring guide](../docs/07_wiring.md#9-schematics-and-wiring-guides).
-   - Three [SPICE plots](../docs/07_wiring.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
+3. The echo needs no wires. For a device, follow [4.2](#42-wire-a-protocol) and its [schematic and wiring guide](../docs/18_wiring.md#9-schematics-and-wiring-guides).
+   - Three [SPICE plots](../docs/18_wiring.md#10-spice-plots) show whether the levels work out: I2C rise time, LED data at 5 V, Ethernet amplitude.
 4. Assemble for the clock you will drive.
 
    ```sh
@@ -834,7 +834,7 @@ What the [script](../host/examples/tt_demoboard/cleo_uart_echo.py) does, in the 
 | 48 MHz | most scripts in `host/examples`, USB low speed |
 | 40 MHz | Ethernet |
 
-Clock, reset, pin map, link operations and the points nobody has confirmed yet: [wiring 7](../docs/07_wiring.md#7-the-demo-board).
+Clock, reset, pin map, link operations and the points nobody has confirmed yet: [wiring 7](../docs/18_wiring.md#7-the-demo-board).
 
 ### Without a board
 
@@ -871,7 +871,7 @@ mpremote exec "import scenario_board; scenario_board.run('i2c_sensor_stretch.jso
 ```
 
 - Expected: `PASS i2c controller: 4 reads, SCL held low [0, 0, 3897, 0] clk longer`, then `PASS: PASS 1, ...`, then `board files build/i2c_sensor_stretch.json, ...`. Time: 6 s, 30 s, under 1 s.
-- On the board: connect the driver under test to SCL `uio[6]` and SDA `uio[5]` with a 4.7 kΩ pull-up on each ([wiring](../docs/07_wiring.md#sensor-driver-bench-cleo-as-the-i2c-sensor)). The run ends INCOMPLETE, not PASS: the board cannot see the driver's side.
+- On the board: connect the driver under test to SCL `uio[6]` and SDA `uio[5]` with a 4.7 kΩ pull-up on each ([wiring](../docs/18_wiring.md#sensor-driver-bench-cleo-as-the-i2c-sensor)). The run ends INCOMPLETE, not PASS: the board cannot see the driver's side.
 - Another read or length: the fault word in the file. Bits 11 to 8 are 3k - 1 for read k (up to 5), bits 7 to 0 the time in steps of 16 clocks ([fault_design.md](../docs/spec/programs/fault_design.md)).
 
 ### (c) One chip, reloaded from UART to SPI to I2C
@@ -887,9 +887,9 @@ mpremote cp build/uart.bin build/spi.bin build/i2c.bin host/jspe.py :
 ```
 
 - Expected: `1 passed`, `PASS: PASS 2, ...` (the RTL file also holds demo b), `18 words, ...`, `42 words, ...`. Time: 5 s, 31 s, under 1 s.
-- On the board: open the link as in section 9, then call `link.load("uart.bin")`, `link.load("spi.bin")`, `link.load("i2c.bin")` when you need each one ([wiring](../docs/07_wiring.md#controller-in-a-system-uart-spi-and-i2c-devices)).
+- On the board: open the link as in section 9, then call `link.load("uart.bin")`, `link.load("spi.bin")`, `link.load("i2c.bin")` when you need each one ([wiring](../docs/18_wiring.md#controller-in-a-system-uart-spi-and-i2c-devices)).
 
-What these two show, and more uses: [applications](../docs/02_applications.md).
+What these two show, and more uses: [applications](../docs/13_applications.md).
 
 ## 11. Troubleshooting
 
@@ -916,14 +916,14 @@ What these two show, and more uses: [applications](../docs/02_applications.md).
 
 | Looking for | Page |
 |---|---|
-| Every protocol: modes, rates, tests | [protocols](../docs/05_protocols.md) |
-| Pins, parts, schematics, the board | [wiring](../docs/07_wiring.md) |
-| How to read a waveform | [waveforms](../docs/16_waveforms.md), [website](https://notcleo.github.io/cleo/gallery/#waveforms) |
-| How the chip works | [architecture](../docs/03_architecture.md), [instruction set](../docs/04_isa.md) |
-| Tools and host library | [software](../docs/22_software.md) |
-| How it was checked | [verification](../docs/08_verification.md) |
-| Uses | [applications](../docs/02_applications.md) |
-| Layout flow, area, timing, power | [implementation](../docs/13_implementation.md), [area](../docs/14_area.md), [timing](../docs/06_timing.md), [power](../docs/15_power.md) |
-| What it cannot do | [limits](../docs/17_limits.md) |
-| Why it is built this way | [decisions](../docs/18_decisions.md) |
+| Every protocol: modes, rates, tests | [protocols](../docs/07_protocols.md) |
+| Pins, parts, schematics, the board | [wiring](../docs/18_wiring.md) |
+| How to read a waveform | [waveforms](../docs/19_waveforms.md), [website](https://notcleo.github.io/cleo/gallery/#waveforms) |
+| How the chip works | [architecture](../docs/02_architecture.md), [instruction set](../docs/03_isa.md) |
+| Tools and host library | [software](../docs/04_software.md) |
+| How it was checked | [verification](../docs/10_verification.md) |
+| Uses | [applications](../docs/13_applications.md) |
+| Layout flow, area, timing, power | [implementation](../docs/14_implementation.md), [area](../docs/16_area.md), [timing](../docs/15_timing.md), [power](../docs/17_power.md) |
+| What it cannot do | [limits](../docs/12_limits.md) |
+| Why it is built this way | [decisions](../docs/22_decisions.md) |
 | All drawings | [diagrams/](../diagrams/README.md), [your own](../diagrams/template/README.md), [website](https://notcleo.github.io/cleo/gallery/) |

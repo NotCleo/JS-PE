@@ -1,4 +1,4 @@
-# Joybus controller demo (docs/10_demo_new_protocol.md): the chip is the game controller on the console's data line and
+# Joybus controller demo (docs/05_demo_new_protocol.md): the chip is the game controller on the console's data line and
 # answers every poll by itself; the host only sends a new report when a button or the stick changes. clk = 48 MHz.
 # Not run on a board: simulator only (sw/tests/test_trial_joybus.py).
 # On the PC: python3 sw/jspe_asm.py -D CLK_HZ=48000000 docs/spec/programs/joybus_dev.s -o joybus

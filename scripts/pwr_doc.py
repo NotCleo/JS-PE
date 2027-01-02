@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-# usage: pwr_doc.py <run id>: docs/scenarios/power.csv + workloads.yaml -> the "Per scenario" part of docs/15_power.md
+# usage: pwr_doc.py <run id>: docs/scenarios/power.csv + workloads.yaml -> the "Per scenario" part of docs/17_power.md
 import csv, os, sys
 
 import cycles, power_scn, scn_load
 from mdblock import fit_tables
 
 ROOT, RUN = power_scn.ROOT, sys.argv[1]
-DOC = os.path.join(ROOT, "docs", "15_power.md")
+DOC = os.path.join(ROOT, "docs", "17_power.md")
 A, B = "<!-- per scenario: written by scripts/pwr_doc.py -->\n", "<!-- end of per scenario -->\n"
 rows = {r["id"]: r for r in scn_load.rows()}
 pw = {r["workload"]: r for r in csv.DictReader(open(os.path.join(cycles.SCN, "power.csv")))}
@@ -18,7 +18,7 @@ n = sum(1 + len(v["members"]) for v in main.values())
 at50 = [float(pw[k]["typ"]) for k in main if rows[k]["clock"] == "50 MHz"]
 lo, hi = (f((float(pw[k]["typ"]), k) for k in main if rows[k]["clock"] == "50 MHz") for f in (min, max))
 o = ["## Per scenario", "",
-     "- Gate level, [power run %s](https://github.com/NotCleo/JS-PE/actions/runs/%s): %d scenario workloads (+%d load workload, %d check runs) stand for the %d scenarios of [timing 5](06_timing.md#5-cycle-counts-per-scenario) that have a recorded run.\n- At 50 MHz the typical corner lies between %.2f mW (`%s`) and %.2f mW (`%s`)."
+     "- Gate level, [power run %s](https://github.com/NotCleo/JS-PE/actions/runs/%s): %d scenario workloads (+%d load workload, %d check runs) stand for the %d scenarios of [timing 5](15_timing.md#5-cycle-counts-per-scenario) that have a recorded run.\n- At 50 MHz the typical corner lies between %.2f mW (`%s`) and %.2f mW (`%s`)."
      % (RUN, RUN, len(main), sum(v.get("window") == "load" for v in loads.values()), sum("stands_in" in v for v in loads.values()), n, lo[0], lo[1], hi[0], hi[1]), ""]
 fam = {}
 for k in main:

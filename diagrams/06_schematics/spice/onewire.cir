@@ -1,6 +1,6 @@
 * 1-Wire and DHT22: pull-up
 * Is the line high before the bit is read?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b onewire.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b onewire.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

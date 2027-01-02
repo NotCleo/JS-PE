@@ -144,7 +144,7 @@ def driver_test():
             "CAN node: load can2b.s; the script sends and answers frames; check the driver's filters, retries and error handling.",
             "USB HID: load usb_ls.s; the RP2350 builds the descriptors and reports; check enumeration and report handling on the host.",
             "Shown by, against bus models: test_sf9_flash_with_controller, test_i2c_if8_register_map, test_f1_node and test_u1_control_read (RTL), test_usb_enum_keyboard (ISS). Example setup: a real driver under test."],
-           "docs/05_protocols.md")
+           "docs/07_protocols.md")
 
 
 def driver_bench():
@@ -180,8 +180,8 @@ def driver_bench():
                       ("i", "Simulation only", "No chip and no board took part. The bus runs at a small part of its real speed.")])],
            "driver_bench",
            ["The drivers and the kernel are the ones of the stock image; only the modules cleo_glue.ko and cleo_spi.ko, bridge.py and op.py are ours.",
-            "Run it with tools/driver_bench/run.sh; the results are in docs/09_driver_bench.md."],
-           "tools/driver_bench; docs/09_driver_bench.md")
+            "Run it with tools/driver_bench/run.sh; the results are in docs/11_driver_bench.md."],
+           "tools/driver_bench; docs/11_driver_bench.md")
 
 
 def bus_monitor():
@@ -210,7 +210,7 @@ def bus_monitor():
             "Read bytes and events from the engine's stream; host/monitor.py splits and decodes them.",
             "uart_mon.s with TS=1 or TS=2 adds timestamps; i2c_mon.s reports long SCL low phases (clock stretching).",
             "Shown by: sw/tests/test_i2c_mon.py, test_spi_mon.py, test_uart_mon.py, test_usb_sniff.py (ISS), test_f4_listen_fd (RTL), scenarios/uart_monitor.yaml. Example setup: a real bus."],
-           "program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/05_protocols.md; docs/spec/pins.md 3.8")
+           "program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/07_protocols.md; docs/spec/pins.md 3.8")
 
 
 
@@ -247,7 +247,7 @@ def protocol_bridge():
             "Pick the rates so the output side keeps up: the program headers give the sustained limits and when the first byte is dropped.",
             "host/examples/bridge.py shows both; scenarios/bridge_uart_spi.yaml runs the UART → SPI bridge.",
             "Shown by: test_br1_uart_spi and test_br2_i2c_uart in test/test_bridge.py (RTL), sw/tests/test_bridge.py (ISS). Example setup: real parts on both sides."],
-           "program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/memmap.md; docs/05_protocols.md rows 11, 12")
+           "program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/memmap.md; docs/07_protocols.md rows 11, 12")
 
 
 def fault_testing():
@@ -281,7 +281,7 @@ def fault_testing():
             "Bus faults: NACK, longer SCL stretch, an ignored address, SDA held low (i2c_tgt); hot-unplug by setting a pad's enable to 0.",
             "Repeatable campaigns: host/fault.py with a seed; scenarios/fault_campaign_uart.yaml expects every fault to show up exactly once.",
             "Shown by: test_fi1_uart_faults_lockstep in test/test_fault.py (RTL), sw/tests/test_faults.py (ISS). Example setup: a real receiver."],
-           "docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/05_protocols.md (fault injection row)")
+           "docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/07_protocols.md (fault injection row)")
 
 
 def hil_ci():
@@ -316,7 +316,7 @@ def hil_ci():
             "BACKEND=board writes a JSON plan and the .bin for host/scenario_board.py, so the same file can drive a bench with a TT demo board (example setup: not run on hardware).",
             "Eight scenarios ship in scenarios/: uart_echo, i2c_sensor_stretch, can_uart, bridge_uart_spi, fault_campaign_uart, meter, uart_monitor, usb_enum.",
             "The verification view of the same runner, with its tests and the board backend's limits: [diagram 21, scenario runner](04_verification/v21_scenario.light.svg)."],
-           "docs/22_software.md section 6; docs/spec/scenario_design.md; host/scenario.py; scenarios/")
+           "docs/04_software.md section 6; docs/spec/scenario_design.md; host/scenario.py; scenarios/")
 
 
 def build_all():

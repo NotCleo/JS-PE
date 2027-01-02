@@ -1,4 +1,4 @@
-# Hot-swap demo (docs/11_demo_hotswap.md, design: docs/spec/hotswap_design.md): programs are loaded, started, stopped and
+# Hot-swap demo (docs/08_demo_hotswap.md, design: docs/spec/hotswap_design.md): programs are loaded, started, stopped and
 # replaced by host/jspe.py while other engines run. Shared by sw/tests/test_hotswap.py (simulator), test/test_hotswap.py
 # (RTL) and scripts/diagrams/hotswap.py (timeline).
 import os

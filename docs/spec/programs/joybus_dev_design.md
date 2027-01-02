@@ -4,7 +4,7 @@ Required: the controller side of the N64 / GameCube controller bus. Identify (0x
 
 Checked by: own reference decoder. libsigrokdecode 0.5.3 has no decoder for this bus.
 
-How it was made, step by step: [10_demo_new_protocol.md](../../10_demo_new_protocol.md).
+How it was made, step by step: [05_demo_new_protocol.md](../../05_demo_new_protocol.md).
 
 ## Wire format
 Nintendo published no specification. This is our own description, made from four public ones that agree on the bits and the commands:

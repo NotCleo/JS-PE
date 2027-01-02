@@ -1,6 +1,6 @@
 * MDIO: pull-up
 * Does the line rise within one clock of MDC?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b mdio.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b mdio.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

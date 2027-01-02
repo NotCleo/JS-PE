@@ -1,6 +1,6 @@
 * LVDS pair of a SpaceWire link, 10 m of cable
 * Is the pair inside the LVDS levels at the receiver?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b spw.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b spw.cir
 .param Rt=100
 Bdrv a b I=-0.0035*tanh((V(d)-1.65)*10)
 T1 a b fa fb Td=50n Z0=100

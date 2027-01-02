@@ -1,6 +1,6 @@
 # scripts: checks, reports and flow helpers
 
-[Root README](../README.md) · [Software](../docs/22_software.md) · [Verification](../docs/08_verification.md)
+[Root README](../README.md) · [Software](../docs/04_software.md) · [Verification](../docs/10_verification.md)
 
 - These scripts run the checks, turn long tool output into short reports, and write the tables of the documents.
 - They are not part of the chip. The design is in [src/](../src), the assembler and the simulator are in [sw/](../sw).
@@ -17,11 +17,11 @@
 | [fresh_clone_check.sh](fresh_clone_check.sh) | clones the repository, runs `make check` and the quick commands of the guide; `--remote [branch]` also reads the state of every workflow | by hand |
 | [guide_steps.sh](guide_steps.sh) | runs the installation steps of the guide as written | workspace workflow |
 | [workspace_check.sh](workspace_check.sh) | runs every tool once and prints a PASS or FAIL table; `--quick` takes about a minute | by hand, workspace workflow |
-| [ci_stats.py](ci_stats.py) | writes the [log of all CI runs](../docs/ci/runs.csv), its tables and charts in the [log index](../docs/23_log_index.md#all-ci-runs) | `make check`, docs workflow; new log by hand |
+| [ci_stats.py](ci_stats.py) | writes the [log of all CI runs](../docs/ci/runs.csv), its tables and charts in the [log index](../docs/24_log_index.md#all-ci-runs) | `make check`, docs workflow; new log by hand |
 | [cleo_lib.sh](cleo_lib.sh) | output, logs, questions and stopping of child jobs; needs only bash 3.2 | [cleo.sh](../cleo.sh), workspace_check.sh |
 | [cleo_setup.sh](cleo_setup.sh) | finds out what the computer has and installs the rest, as listed in [setup.conf](../tools/setup.conf) | `./cleo.sh setup` |
 | [check_packages.py](check_packages.py) | compares the installed Python packages with requirements.lock | [cleo.sh](../cleo.sh), workspace_check.sh |
-| [budgets.py](budgets.py) | writes what every program uses, and which pairs fit, to [12_budgets.md](../docs/12_budgets.md) | `make check`, docs workflow, [cleo.sh](../cleo.sh) |
+| [budgets.py](budgets.py) | writes what every program uses, and which pairs fit, to [09_budgets.md](../docs/09_budgets.md) | `make check`, docs workflow, [cleo.sh](../cleo.sh) |
 | [fit.py](fit.py) | says whether a list of programs fits on the chip together, and why not | [cleo.sh](../cleo.sh), budgets.py |
 | [page_numbers.py](page_numbers.py) | writes [numbers.json](../docs/numbers.json) from the tests, proofs, programs and layout reports, then every count and figure on the pages; `--check` fails if one is stale | `./cleo.sh refresh-docs`, docs workflow, doc_lint.py |
 | [program_tests.py](program_tests.py) | finds the tests and the proof blocks of a program | [cleo.sh](../cleo.sh) |
@@ -35,15 +35,15 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 
 | Script | What it does | Called by |
 |---|---|---|
-| [diagrams/lm75_read.py](diagrams/lm75_read.py) | how Linux reads a real LM75, shown in the [driver bench](../docs/09_driver_bench.md#11-how-linux-reads-a-real-lm75) | by hand |
-| [diagrams/bench.py](diagrams/bench.py) | the [same read on the bench](../docs/09_driver_bench.md#12-the-same-read-on-the-bench) | by hand |
+| [diagrams/lm75_read.py](diagrams/lm75_read.py) | how Linux reads a real LM75, shown in the [driver bench](../docs/11_driver_bench.md#11-how-linux-reads-a-real-lm75) | by hand |
+| [diagrams/bench.py](diagrams/bench.py) | the [same read on the bench](../docs/11_driver_bench.md#12-the-same-read-on-the-bench) | by hand |
 | [diagrams/draw.py](diagrams/draw.py) | the drawing layer of both: text, boxes, arrows, colours, collision check | the two scripts above |
 
 ## Drawing of the hot-swap demo
 
 | Script | What it does | Called by |
 |---|---|---|
-| [diagrams/hotswap.py](diagrams/hotswap.py) | draws the timeline of the [hot-swap demo](../docs/11_demo_hotswap.md) from a run on the simulator, light and dark | by hand, `./cleo.sh demo-hotswap` |
+| [diagrams/hotswap.py](diagrams/hotswap.py) | draws the timeline of the [hot-swap demo](../docs/08_demo_hotswap.md) from a run on the simulator, light and dark | by hand, `./cleo.sh demo-hotswap` |
 
 ## Tests on the RTL and the netlist
 
@@ -91,12 +91,12 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 |---|---|---|
 | [cycles.py](cycles.py) | records and measures the cycle counts of every scenario | by hand |
 | [cyc_measures.py](cyc_measures.py) | what is measured for each scenario | cycles.py |
-| [cyc_doc.py](cyc_doc.py) | writes the cycle tables of [timing](../docs/06_timing.md) | cycles.py |
+| [cyc_doc.py](cyc_doc.py) | writes the cycle tables of [timing](../docs/15_timing.md) | cycles.py |
 | [scn_rec.py](scn_rec.py) | records the pads while a test runs | cycles.py |
 | [scn_wave.py](scn_wave.py) | measures times in a recording | cycles.py |
 | [scn_calls.py](scn_calls.py) | traffic for scenarios that have no test of their own | cycles.py |
 | [scn_load.py](scn_load.py) | measures how long each program takes to load; `check` builds every program and scenario and finds two CRC users, code in the data region, open drain on `uo_out` and mixed clocks | cycles.py, `make check`, docs workflow |
-| [tutorial_check.py](tutorial_check.py) | runs the three programs of the [ISA tutorial](../docs/04_isa.md#14-write-your-own-program) as printed | `make check` |
+| [tutorial_check.py](tutorial_check.py) | runs the three programs of the [ISA tutorial](../docs/03_isa.md#14-write-your-own-program) as printed | `make check` |
 | [margin.py](margin.py) | finds how far a partner's timing may drift | `make margin` |
 
 ## Power
@@ -110,7 +110,7 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 | [power_sta.sh](power_sta.sh) | computes power at three corners from one waveform | power workflow |
 | [power.tcl](power.tcl) | the OpenSTA commands for one corner | power_sta.sh |
 | [power_table.py](power_table.py) | turns the power reports into a table and checks them | power workflow |
-| [pwr_doc.py](pwr_doc.py) | writes the table per scenario in [power](../docs/15_power.md) | by hand |
+| [pwr_doc.py](pwr_doc.py) | writes the table per scenario in [power](../docs/17_power.md) | by hand |
 
 ## Area, layout and program sizes
 
@@ -126,6 +126,6 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 | Script | What it does | Called by |
 |---|---|---|
 | [claude_logs.py](claude_logs.py) | finds the session logs of this project on the computer it runs on | prompt_list.py, ai_tokens.py |
-| [ai_tokens.py](ai_tokens.py) | counts the tokens per model for [AI usage](../docs/21_ai_usage.md) | by hand |
+| [ai_tokens.py](ai_tokens.py) | counts the tokens per model for [AI usage](../docs/20_ai_usage.md) | by hand |
 | [ai_usage.py](ai_usage.py) | counts the tokens per project stage | by hand |
 | [prompt_list.py](prompt_list.py) | writes the list of prompts | by hand |

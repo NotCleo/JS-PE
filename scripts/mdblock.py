@@ -136,7 +136,7 @@ def put(path, name, text):
 if __name__ == "__main__" and sys.argv[1:2] == ["--write"]:
     if not sys.argv[2:]:
         import doc_lint
-    for p in sys.argv[2:] or sorted(set(doc_lint.DOCS) - doc_lint.SKIP | {"docs/18_decisions.md"}):
+    for p in sys.argv[2:] or sorted(set(doc_lint.DOCS) - doc_lint.SKIP | {"docs/22_decisions.md"}):
         with open(p, encoding="utf-8") as f:
             old = f.read()
         if nb_tables(old) != old:

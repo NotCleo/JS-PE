@@ -63,7 +63,7 @@ Number the steps in the order in which they happen. Each number is once on the d
 
 - Move your script to `diagrams/gen/my_drawing.py` and delete the three lines with `import os`, `import sys` and `sys.path`.
 - Replace `from build import example` by `from build import save`.
-- Replace the last line by `save(d, "01_concepts", "my_drawing", sources="docs/03_architecture.md")`, with the folder of its kind.
+- Replace the last line by `save(d, "01_concepts", "my_drawing", sources="docs/02_architecture.md")`, with the folder of its kind.
 - In `diagrams/gen/run.py`, add `import my_drawing` above `build.finish()`.
 - In `diagrams/gen/readme.py`, add a line for it to `SHOWS`: what the drawing shows, in one short line.
 - A circuit for a protocol needs no script. Add a row to `ROWS` and to `REF` in `diagrams/gen/parts.py`, and the generator draws the schematic and the wiring guide.

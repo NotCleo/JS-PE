@@ -1,8 +1,8 @@
 # External circuits as SPICE files: every circuit of spice_circuits.py becomes a netlist (.cir), an LTspice schematic (.asc), a plot
-# (light and dark SVG) and its text in docs/07_wiring.md.
+# (light and dark SVG) and its text in docs/18_wiring.md.
 # usage: spice.py [--check | --write | --plots DIR] [circuit ...]     NGSPICE = path of ngspice
 #   --check  the files equal the data, every .asc is valid and has the nets of its .cir, ngspice gives the expected values (default)
-#   --write  write .cir, .asc, results.csv, the plots and the text of docs/07_wiring.md
+#   --write  write .cir, .asc, results.csv, the plots and the text of docs/18_wiring.md
 #   --plots  draw the plots into a folder
 # Everything but the plots needs the standard library and ngspice only.
 import csv
@@ -97,7 +97,7 @@ def steps(c):
 
 def cir(c):
     parts, _ = nets(c)
-    o = ["* " + ascii7(c["title"]), "* " + ascii7(c["question"]), "* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b %s.cir" % c["name"]]
+    o = ["* " + ascii7(c["title"]), "* " + ascii7(c["question"]), "* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b %s.cir" % c["name"]]
     if c["pads"]:
         o.append("* Cleo pad: %s ohm" % ", ".join("%s %s" % (n, v) for n, v in zip(PADS, c["pads"])))
     o += [".param %s=%s" % kv for kv in c["params"]] + [".param %s=%s" % (n, v[0]) for n, v in steps(c)]

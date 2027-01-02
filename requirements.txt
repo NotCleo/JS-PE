@@ -9,7 +9,7 @@ adafruit-circuitpython-pioasm==1.3.8
 pillow==13.0.0
 schemdraw==0.23
 matplotlib==3.11.2
-# docs/04_isa_card.pdf: scripts/isa_card.py
+# docs/03_isa_card.pdf: scripts/isa_card.py
 reportlab==5.1.3
 # fetches the IHP PDK: power, sdf, neteq and gds workflows
 ciel==3.3.0

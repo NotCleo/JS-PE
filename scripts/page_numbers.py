@@ -18,7 +18,7 @@ from mdblock import fit_tables, marks, nb_tables
 
 OUT, RUNS, METRICS = "docs/numbers.json", "docs/ci/results.yaml", "files/06_FLOW_SCRIPTS/reports/metrics.json"
 # records of a day, a run or a design step keep the numbers of their day
-DATED = re.compile(r"^(docs/(ai|history|trial_logs|ci)/|docs/(18_decisions|19_bugs|20_story|23_log_index|24_misc)\.md|docs/spec/.*(_design|_review|_sweep|backlog|RESULTS)\.md"
+DATED = re.compile(r"^(docs/(ai|history|trial_logs|ci)/|docs/(22_decisions|23_bugs|21_story|24_log_index|25_misc)\.md|docs/spec/.*(_design|_review|_sweep|backlog|RESULTS)\.md"
                    r"|docs/spec/(arch|verif_plan|requirements)\.md|\.claude/|CLAUDE\.md|PROGRESS\.md|files/(?!24_|README)|formal/|tools/driver_bench/runs\.md)")
 CORNERS = [("slow", "nom_slow_1p08V_125C", "Slow, 1.08 V, 125 °C"), ("typ", "nom_typ_1p20V_25C", "Typical, 1.20 V, 25 °C"), ("fast", "nom_fast_1p32V_m40C", "Fast, 1.32 V, −40 °C")]
 
@@ -125,7 +125,7 @@ the {scn} scenarios, {wl_scn} have a workload
 {wl} scenario workloads (+{wl_load} load workload, 8 check runs) stand for the {wl_scn} scenarios
 {diagrams} numbered diagrams
 {decisions} logged decisions
-{decisions} rows in 18_decisions.md record a decision of our team
+{decisions} rows in 22_decisions.md record a decision of our team
 {instr} instruction entries
 ["{instr} instructions, {undef}", "undefined words
 All {modules} modules
@@ -168,9 +168,9 @@ SRAM macro ({sram} µm²)
 NOUNS = re.compile(r"(?<![\w.,/#:+-])(?<!\d )(\d{1,3}(?: \d{3})+|\d+) (system tests|block tests|formal properties|properties proven|covers reached|numbered diagrams|scenario images"
                    r"|assembler and simulator tests|simulator tests|combinations of protocol|rows of program|Verilog modules|standard cells|planted errors)")
 # counts of a part, or of a named older run; (file, text with plain spaces)
-STRAY_OK = {("docs/01_writeup.md", "36 simulator tests"), ("docs/01_writeup.md", "57 planted errors"), ("docs/08_verification.md", "57 planted errors"),
-            ("docs/08_verification.md", "20 planted errors")} | {(p, "%s tests" % t) for t in ("167 system", "65 block") for p in
-            ("docs/08_verification.md", "diagrams/README.md", "diagrams/gen/verif.py")}  # the coverage run of 16 December
+STRAY_OK = {("docs/01_writeup.md", "36 simulator tests"), ("docs/01_writeup.md", "57 planted errors"), ("docs/10_verification.md", "57 planted errors"),
+            ("docs/10_verification.md", "20 planted errors")} | {(p, "%s tests" % t) for t in ("167 system", "65 block") for p in
+            ("docs/10_verification.md", "diagrams/README.md", "diagrams/gen/verif.py")}  # the coverage run of 16 December
 
 
 def show(v):  # 33473 -> "33 473"
@@ -188,7 +188,7 @@ def collect(f=None):
     add("test functions in test/ and sw/tests/", sys=f["all_cocotb"], unit=f["unit"], trial=f["trial_cocotb"], tests=f.get("all_fast"), slow=f.get("all_slow"))
     add("formal/RESULTS.md", props=f["props"], covers=f["covers"], blocks=f["blocks"], mut=f["mut_tried"], mut_ok=f["mut_caught"], mut_eq=f["mut_eq"],
         pp=f["prog_props"], pc=f["prog_covers"], pm=f["prog_tried"], pm_ok=f["prog_caught"], pm_eq=f["prog_eq"])
-    later = {p for x in doc_lint.own() for p in doc_lint.own_files(x)}  # added after the submission: the pages count the submitted set (docs/05_protocols.md 1)
+    later = {p for x in doc_lint.own() for p in doc_lint.own_files(x)}  # added after the submission: the pages count the submitted set (docs/07_protocols.md 1)
     prog = sorted(set(glob.glob("docs/spec/programs/*.s")) - later)
     dl = [len(re.findall(r"(?m)^\s*\.deadline", open(p, encoding="utf-8").read())) for p in prog]
     add("docs/spec/programs/*.s of the submitted set", programs=len(prog), dl=sum(dl), dl_prog=sum(x > 0 for x in dl), dl_none=sum(x == 0 for x in dl))
@@ -201,15 +201,15 @@ def collect(f=None):
     add("the same programs and host/image_rules.py", clk=len(prog) - len(free), clk_free=len(free), clk_time=timed, clk_none=len(free) - timed)
     add("sw/tests/test_sweep.py, test_sweep_trial.py", sweep=len(swept), dl_sweep=sum(x == 0 and name(p) in swept for p, x in zip(prog, dl)))
     add("sw/tests/test_rnd.py", gens=len(test_rnd.PROGS), gen_prog=len({name(p) for p in prog} & set(test_rnd.PROGS)))
-    add("docs/05_protocols.md 7.1", rows=int(re.search(r"\| \*\*Total\*\* \| \*\*(\d+)\*\* \|", doc_lint.read("docs/05_protocols.md")).group(1)))
+    add("docs/07_protocols.md 7.1", rows=int(re.search(r"\| \*\*Total\*\* \| \*\*(\d+)\*\* \|", doc_lint.read("docs/07_protocols.md")).group(1)))
     ids = lambda p: {r["id"] for r in csv.DictReader(open(p, encoding="utf-8"))}
     add("docs/scenarios/", scn=len(ids("docs/scenarios/scenarios.csv")), scn_rtl=sum(1 for _ in open("docs/scenarios/rtl_cycles.csv", encoding="utf-8")) - 1, wl=f["wl"], wl_load=f["wl_load"], wl_scn=f["wl_scn"])
     add("scripts/scn_load.py check", images=int(re.search(r"and (\d+) scenario images", run("scripts/scn_load.py", "check")).group(1)))
     add("diagrams/README.md", diagrams=len(set(re.findall(r'src="(\w+/\w+)\.light\.svg"', doc_lint.read("diagrams/README.md")))))
     m = re.search(r"(\d+) instructions, (\d+) undefined words", run("sw/gen_isa.py", "--check"))
     add("sw/gen_isa.py --check", instr=int(m.group(1)), undef=int(m.group(2)))
-    add("docs/18_decisions.md, sections with 'user decision', 'user request' or 'approved'", decisions=doc_lint.team_decisions()[1])
-    add("web/sim/test/recordings.txt", sim_tests=len(re.findall(r"(?m)^test_", open("web/sim/test/recordings.txt").read())))
+    add("docs/22_decisions.md, sections with 'user decision', 'user request' or 'approved'", decisions=doc_lint.team_decisions()[1])
+    add("simulator/test/recordings.txt", sim_tests=len(re.findall(r"(?m)^test_", open("simulator/test/recordings.txt").read())))
     add("src/", modules=len(glob.glob("src/jspe_*.v") + glob.glob("src/tt_um_*.v")))
     m = json.load(open(METRICS))
     c, a = "design__instance__count__", "design__instance__area__"
@@ -324,7 +324,7 @@ def blocks(n):  # the tables that are written whole: (file, name of the block, t
         (("Idle, 50 MHz", "p_idle"), ("UART and SPI on three engines, 50 MHz", "p_busy"), ("10BASE-T receive, 40 MHz", "p_eth"))) + \
         "\n| Drop on the supply wires, at %s mA | VPWR | VGND | Both at one cell | Of 1.2 V |\n|---|---|---|---|---|\n| Fed as on the chip, by Tiny Tapeout's straps | %s mV | %s mV | %s mV | %.2f %% |\n| Worst case, fed at one die edge only | %s mV | %s mV | %s mV | %.2f %% |" % (
         v["i_flow"], v["ir_vpwr"], v["ir_vgnd"], v["ir_both"], float(v["ir_both"]) / 12, v["ir_edge_vpwr"], v["ir_edge_vgnd"], v["ir_edge_both"], float(v["ir_edge_both"]) / 12)
-    return [("docs/14_area.md", "area-result", result), ("docs/14_area.md", "area-kinds", cells), ("docs/06_timing.md", "slack", slack),
+    return [("docs/16_area.md", "area-result", result), ("docs/16_area.md", "area-kinds", cells), ("docs/15_timing.md", "slack", slack),
             ("fpga/README.md", "fpga-runs", fpga_table(v)), ("README.md", "area", area), ("README.md", "timing", timing), ("README.md", "power", power)]
 
 

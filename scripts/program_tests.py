@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Which tests belong to a protocol program, read from the family tables of docs/05_protocols.md 3 (ISS and RTL test files);
+# Which tests belong to a protocol program, read from the family tables of docs/07_protocols.md 3 (ISS and RTL test files);
 # a program made with sw/trial/new_protocol.py has the test files of its name, also as <name>_<role>.s. For cleo.sh.
 # usage: program_tests.py <program> iss|rtl|sigrok   one test file (iss) or test module (rtl, sigrok) per line, the program's own first
 #        program_tests.py <program> formal           the proof blocks of formal/ that the program uses, from its source
@@ -30,7 +30,7 @@ def tests(name):
         if all(os.path.exists(os.path.join(ROOT, p)) for p in own.values()):
             return {k: [p] for k, p in own.items()}
     got = {"iss": [], "rtl": []}
-    text = open(os.path.join(ROOT, "docs", "05_protocols.md"), encoding="utf-8").read()
+    text = open(os.path.join(ROOT, "docs", "07_protocols.md"), encoding="utf-8").read()
     rows = [line for line in text.split("\n") if "| ISS: " in line and "(spec/programs/%s.s" % name in line]
     for line in sorted(rows, key=lambda x: "| uses " in x):            # rows of presets built from the program come last
         for p in re.findall(r"\(\.\./((?:sw/tests|test)/\w+\.py)", line):

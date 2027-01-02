@@ -1,6 +1,6 @@
 * CAN with a transceiver: termination and TXD pull-up, 20 m of cable
 * Are dominant and recessive inside the levels of the bus?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b can.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b can.cir
 .param Rt=120
 V1 vdd 0 3.3
 Vd d 0 PULSE(0 3.3 1u 10n 10n 2u 4u)

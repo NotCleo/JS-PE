@@ -1,6 +1,6 @@
 * SWIM and TM1637: pull-up
 * Does SWIM rise within one sampling period?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b od_one.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b od_one.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3

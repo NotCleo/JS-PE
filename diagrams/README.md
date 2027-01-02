@@ -11,10 +11,10 @@ python3 diagrams/gen/run.py
 ```
 
 - It needs the packages in [requirements.txt](../requirements.txt) and the Inter font. `dg.py` looks for the font in `INTER_DIR`, in the system fonts and in `~/.local/share/fonts`.
-- `python3 diagrams/gen/check.py` compares each drawing with its step list and each pin with [07_wiring.md](../docs/07_wiring.md). `make check` runs it. With `--regen` it draws everything again and compares.
-- `python3 diagrams/gen/spice.py` runs every circuit of [spice/](06_schematics/spice) in ngspice and compares the results with the calculations. With `--write` it writes the files, the plots and the tables of 07_wiring.md again. The variable `NGSPICE` names the program if it is not in the path.
+- `python3 diagrams/gen/check.py` compares each drawing with its step list and each pin with [18_wiring.md](../docs/18_wiring.md). `make check` runs it. With `--regen` it draws everything again and compares.
+- `python3 diagrams/gen/spice.py` runs every circuit of [spice/](06_schematics/spice) in ngspice and compares the results with the calculations. With `--write` it writes the files, the plots and the tables of 18_wiring.md again. The variable `NGSPICE` names the program if it is not in the path.
 - [template/](template/README.md) has a small script for each kind of drawing, to start your own.
-- [docs/24_misc.md](../docs/24_misc.md#diagrams-how-the-set-grew) lists how the set grew.
+- [docs/25_misc.md](../docs/25_misc.md#diagrams-how-the-set-grew) lists how the set grew.
 
 ## 01_concepts
 
@@ -48,9 +48,9 @@ What you can do with the chip on a bench or in a system. The two lm75 drawings a
 | [protocol_bridge](#protocol-bridge-two-engines-the-data-never-passes-through-the-host) | Two engines turn one bus into another inside the chip | [light](02_applications/protocol_bridge.light.svg), [dark](02_applications/protocol_bridge.dark.svg) | [protocol_bridge](https://notcleo.github.io/cleo/gallery/#protocol_bridge) |
 | [fault_testing](#fault-and-robustness-testing-with--d-faults1) | Cleo sends chosen errors to test how the other side reacts | [light](02_applications/fault_testing.light.svg), [dark](02_applications/fault_testing.dark.svg) | [fault_testing](https://notcleo.github.io/cleo/gallery/#fault_testing) |
 | [hil_ci](#scenario-files-one-yaml-run-on-iss-and-rtl-in-ci-board-plan-ready) | One YAML file runs on the simulator and the RTL and gives a board plan | [light](02_applications/hil_ci.light.svg), [dark](02_applications/hil_ci.dark.svg) | [hil_ci](https://notcleo.github.io/cleo/gallery/#hil_ci) |
-| lm75_read | How a Linux laptop reads a real LM75: program, kernel, drivers, SMBus controller, wires, registers | [light](02_applications/lm75_read.light.svg), [dark](02_applications/lm75_read.dark.svg) | in the [driver bench](../docs/09_driver_bench.md#1-how-it-works) |
-| lm75_bench | The same read on the driver bench, with a simulated Cleo in the place of the LM75 | [light](02_applications/lm75_bench.light.svg), [dark](02_applications/lm75_bench.dark.svg) | in the [driver bench](../docs/09_driver_bench.md#1-how-it-works) |
-| hotswap | Programs loaded, started and stopped while other engines run, on one time axis | [light](02_applications/hotswap.light.svg), [dark](02_applications/hotswap.dark.svg) | in the [hot-swap demo](../docs/11_demo_hotswap.md) |
+| lm75_read | How a Linux laptop reads a real LM75: program, kernel, drivers, SMBus controller, wires, registers | [light](02_applications/lm75_read.light.svg), [dark](02_applications/lm75_read.dark.svg) | in the [driver bench](../docs/11_driver_bench.md#1-how-it-works) |
+| lm75_bench | The same read on the driver bench, with a simulated Cleo in the place of the LM75 | [light](02_applications/lm75_bench.light.svg), [dark](02_applications/lm75_bench.dark.svg) | in the [driver bench](../docs/11_driver_bench.md#1-how-it-works) |
+| hotswap | Programs loaded, started and stopped while other engines run, on one time axis | [light](02_applications/hotswap.light.svg), [dark](02_applications/hotswap.dark.svg) | in the [hot-swap demo](../docs/08_demo_hotswap.md) |
 
 ## 03_protocols
 
@@ -125,7 +125,7 @@ The tools on the PC and the library on the demo board.
 
 ## 06_schematics
 
-The external parts of each protocol that needs some. [spice/](06_schematics/spice) has an LTspice schematic (`.asc`), an ngspice netlist (`.cir`) and a plot of each circuit; [07_wiring.md](../docs/07_wiring.md#11-circuit-files-and-component-choices) explains the values. Nothing here has been built.
+The external parts of each protocol that needs some. [spice/](06_schematics/spice) has an LTspice schematic (`.asc`), an ngspice netlist (`.cir`) and a plot of each circuit; [18_wiring.md](../docs/18_wiring.md#11-circuit-files-and-component-choices) explains the values. Nothing here has been built.
 
 | Diagram | What it shows | Files | Website |
 |---|---|---|---|
@@ -166,46 +166,46 @@ The external parts of each protocol that needs some. [spice/](06_schematics/spic
 | usb_dev_schematic | USB low speed, device: Per line 47 Ω in series and 270 pF to GND, 1.5 kΩ from `uio[6]` to D−, micro-USB connector; for a compliant device a low-speed transceiver (TUSB1106, USB1T11A) and a changed program | [light](06_schematics/usb_dev_schematic.light.svg), [dark](06_schematics/usb_dev_schematic.dark.svg) | [usb_dev_schematic](https://notcleo.github.io/cleo/gallery/#usb_dev_schematic) |
 | usb_host_schematic | USB low speed, host: 2 pull-downs 15 kΩ, 5 V on VBUS, USB connector | [light](06_schematics/usb_host_schematic.light.svg), [dark](06_schematics/usb_host_schematic.dark.svg) | [usb_host_schematic](https://notcleo.github.io/cleo/gallery/#usb_host_schematic) |
 | eth_schematic | 10BASE-T Ethernet: Pmod with 1 kΩ pull-downs, a Schmitt buffer per leg, line driver, comparator with hysteresis, RJ45 with magnetics; designed, not built | [light](06_schematics/eth_schematic.light.svg), [dark](06_schematics/eth_schematic.dark.svg) | [eth_schematic](https://notcleo.github.io/cleo/gallery/#eth_schematic) |
-| [spice/i2c_rise](../docs/07_wiring.md#spice-i2c_rise) | I2C pull-ups: rise time against bus capacitance | [light](06_schematics/spice/i2c_rise.light.svg), [dark](06_schematics/spice/i2c_rise.dark.svg) | [i2c_rise](https://notcleo.github.io/cleo/gallery/#i2c_rise) |
-| [spice/spi_cs](../docs/07_wiring.md#spice-spi_cs) | SPI chip select pull-up | [light](06_schematics/spice/spi_cs.light.svg), [dark](06_schematics/spice/spi_cs.dark.svg) | [spice_spi_cs](https://notcleo.github.io/cleo/gallery/#spice_spi_cs) |
-| [spice/qspi](../docs/07_wiring.md#spice-qspi) | Quad SPI flash: pull-ups on IO2 and IO3 | [light](06_schematics/spice/qspi.light.svg), [dark](06_schematics/spice/qspi.dark.svg) | [spice_qspi](https://notcleo.github.io/cleo/gallery/#spice_qspi) |
-| [spice/sd](../docs/07_wiring.md#spice-sd) | SD card: pull-up on MISO | [light](06_schematics/spice/sd.light.svg), [dark](06_schematics/spice/sd.dark.svg) | [spice_sd](https://notcleo.github.io/cleo/gallery/#spice_sd) |
-| [spice/hd](../docs/07_wiring.md#spice-hd) | Single-wire UART and UPDI: pull-up | [light](06_schematics/spice/hd.light.svg), [dark](06_schematics/spice/hd.dark.svg) | [spice_hd](https://notcleo.github.io/cleo/gallery/#spice_hd) |
-| [spice/iso7816](../docs/07_wiring.md#spice-iso7816) | Smart card I/O: pull-up to 3 V | [light](06_schematics/spice/iso7816.light.svg), [dark](06_schematics/spice/iso7816.dark.svg) | [spice_iso7816](https://notcleo.github.io/cleo/gallery/#spice_iso7816) |
-| [spice/can_bench](../docs/07_wiring.md#spice-can_bench) | CAN bench bus: one pull-up | [light](06_schematics/spice/can_bench.light.svg), [dark](06_schematics/spice/can_bench.dark.svg) | [spice_can_bench](https://notcleo.github.io/cleo/gallery/#spice_can_bench) |
-| [spice/onewire](../docs/07_wiring.md#spice-onewire) | 1-Wire and DHT22: pull-up | [light](06_schematics/spice/onewire.light.svg), [dark](06_schematics/spice/onewire.dark.svg) | [spice_onewire](https://notcleo.github.io/cleo/gallery/#spice_onewire) |
-| [spice/od_one](../docs/07_wiring.md#spice-od_one) | SWIM and TM1637: pull-up | [light](06_schematics/spice/od_one.light.svg), [dark](06_schematics/spice/od_one.dark.svg) | [spice_od_one](https://notcleo.github.io/cleo/gallery/#spice_od_one) |
-| [spice/swd](../docs/07_wiring.md#spice-swd) | SWD: pull-up on SWDIO | [light](06_schematics/spice/swd.light.svg), [dark](06_schematics/spice/swd.dark.svg) | [spice_swd](https://notcleo.github.io/cleo/gallery/#spice_swd) |
-| [spice/mdio](../docs/07_wiring.md#spice-mdio) | MDIO: pull-up | [light](06_schematics/spice/mdio.light.svg), [dark](06_schematics/spice/mdio.dark.svg) | [spice_mdio](https://notcleo.github.io/cleo/gallery/#spice_mdio) |
-| [spice/lpc](../docs/07_wiring.md#spice-lpc) | LPC and Maple: pull-ups | [light](06_schematics/spice/lpc.light.svg), [dark](06_schematics/spice/lpc.dark.svg) | [spice_lpc](https://notcleo.github.io/cleo/gallery/#spice_lpc) |
-| [spice/cec](../docs/07_wiring.md#spice-cec) | HDMI-CEC: pull-up and series resistor | [light](06_schematics/spice/cec.light.svg), [dark](06_schematics/spice/cec.dark.svg) | [spice_cec](https://notcleo.github.io/cleo/gallery/#spice_cec) |
-| [spice/ps2](../docs/07_wiring.md#spice-ps2) | PS/2: MOSFET level shifter per line | [light](06_schematics/spice/ps2.light.svg), [dark](06_schematics/spice/ps2.dark.svg) | [spice_ps2](https://notcleo.github.io/cleo/gallery/#spice_ps2) |
-| [spice/mii](../docs/07_wiring.md#spice-mii) | MII: pull-down on TX_EN | [light](06_schematics/spice/mii.light.svg), [dark](06_schematics/spice/mii.dark.svg) | [spice_mii](https://notcleo.github.io/cleo/gallery/#spice_mii) |
-| [spice/rs485](../docs/07_wiring.md#spice-rs485) | RS-485: termination and bias, 100 m of cable | [light](06_schematics/spice/rs485.light.svg), [dark](06_schematics/spice/rs485.dark.svg) | [spice_rs485](https://notcleo.github.io/cleo/gallery/#spice_rs485) |
-| [spice/rs422](../docs/07_wiring.md#spice-rs422) | RS-422: termination at the receiver, 50 m of cable | [light](06_schematics/spice/rs422.light.svg), [dark](06_schematics/spice/rs422.dark.svg) | [spice_rs422](https://notcleo.github.io/cleo/gallery/#spice_rs422) |
-| [spice/can](../docs/07_wiring.md#spice-can) | CAN with a transceiver: termination and TXD pull-up, 20 m of cable | [light](06_schematics/spice/can.light.svg), [dark](06_schematics/spice/can.dark.svg) | [spice_can](https://notcleo.github.io/cleo/gallery/#spice_can) |
-| [spice/spw](../docs/07_wiring.md#spice-spw) | LVDS pair of a SpaceWire link, 10 m of cable | [light](06_schematics/spice/spw.light.svg), [dark](06_schematics/spice/spw.dark.svg) | [spice_spw](https://notcleo.github.io/cleo/gallery/#spice_spw) |
-| [spice/rs232](../docs/07_wiring.md#spice-rs232) | RS-232: driver level and slope at the worst load | [light](06_schematics/spice/rs232.light.svg), [dark](06_schematics/spice/rs232.dark.svg) | [spice_rs232](https://notcleo.github.io/cleo/gallery/#spice_rs232) |
-| [spice/lin](../docs/07_wiring.md#spice-lin) | LIN: controller pull-up of 1 kΩ | [light](06_schematics/spice/lin.light.svg), [dark](06_schematics/spice/lin.dark.svg) | [spice_lin](https://notcleo.github.io/cleo/gallery/#spice_lin) |
-| [spice/j1850](../docs/07_wiring.md#spice-j1850) | SAE J1850 VPW: bus driver and receive divider | [light](06_schematics/spice/j1850.light.svg), [dark](06_schematics/spice/j1850.dark.svg) | [spice_j1850](https://notcleo.github.io/cleo/gallery/#spice_j1850) |
-| [spice/midi](../docs/07_wiring.md#spice-midi) | MIDI: current loop at 3.3 V | [light](06_schematics/spice/midi.light.svg), [dark](06_schematics/spice/midi.dark.svg) | [spice_midi](https://notcleo.github.io/cleo/gallery/#spice_midi) |
-| [spice/irda](../docs/07_wiring.md#spice-irda) | IrDA transceiver: supply filter for the LED pulses | [light](06_schematics/spice/irda.light.svg), [dark](06_schematics/spice/irda.dark.svg) | [spice_irda](https://notcleo.github.io/cleo/gallery/#spice_irda) |
-| [spice/ir](../docs/07_wiring.md#spice-ir) | Infrared: LED driver and receiver module | [light](06_schematics/spice/ir.light.svg), [dark](06_schematics/spice/ir.dark.svg) | [spice_ir](https://notcleo.github.io/cleo/gallery/#spice_ir) |
-| [spice/dali](../docs/07_wiring.md#spice-dali) | DALI: isolated transmitter and receiver | [light](06_schematics/spice/dali.light.svg), [dark](06_schematics/spice/dali.dark.svg) | [spice_dali](https://notcleo.github.io/cleo/gallery/#spice_dali) |
-| [spice/psi5](../docs/07_wiring.md#spice-psi5) | PSI5: current sender and comparator | [light](06_schematics/spice/psi5.light.svg), [dark](06_schematics/spice/psi5.dark.svg) | [spice_psi5](https://notcleo.github.io/cleo/gallery/#spice_psi5) |
-| [spice/rfid](../docs/07_wiring.md#spice-rfid) | EM4100: envelope detector and comparator | [light](06_schematics/spice/rfid.light.svg), [dark](06_schematics/spice/rfid.dark.svg) | [spice_rfid](https://notcleo.github.io/cleo/gallery/#spice_rfid) |
-| [spice/ws2812_level](../docs/07_wiring.md#spice-ws2812_level) | WS2812: data level and supply of a 5 V strip | [light](06_schematics/spice/ws2812_level.light.svg), [dark](06_schematics/spice/ws2812_level.dark.svg) | [ws2812_level](https://notcleo.github.io/cleo/gallery/#ws2812_level) |
-| [spice/buf5](../docs/07_wiring.md#spice-buf5) | 5 V output with a 74AHCT buffer | [light](06_schematics/spice/buf5.light.svg), [dark](06_schematics/spice/buf5.dark.svg) | [spice_buf5](https://notcleo.github.io/cleo/gallery/#spice_buf5) |
-| [spice/div5](../docs/07_wiring.md#spice-div5) | Divider from 5 V to a pad | [light](06_schematics/spice/div5.light.svg), [dark](06_schematics/spice/div5.dark.svg) | [spice_div5](https://notcleo.github.io/cleo/gallery/#spice_div5) |
-| [spice/wiegand](../docs/07_wiring.md#spice-wiegand) | Wiegand output: open collector with NPN | [light](06_schematics/spice/wiegand.light.svg), [dark](06_schematics/spice/wiegand.dark.svg) | [spice_wiegand](https://notcleo.github.io/cleo/gallery/#spice_wiegand) |
-| [spice/i2s](../docs/07_wiring.md#spice-i2s) | I2S: direct connection at 3.3 V | [light](06_schematics/spice/i2s.light.svg), [dark](06_schematics/spice/i2s.dark.svg) | [spice_i2s](https://notcleo.github.io/cleo/gallery/#spice_i2s) |
-| [spice/spdif](../docs/07_wiring.md#spice-spdif) | S/PDIF on coax: level, impedance and receiver | [light](06_schematics/spice/spdif.light.svg), [dark](06_schematics/spice/spdif.dark.svg) | [spice_spdif](https://notcleo.github.io/cleo/gallery/#spice_spdif) |
-| [spice/usb_dev](../docs/07_wiring.md#spice-usb_dev) | USB low-speed device: pull-up, series resistors and edge capacitors | [light](06_schematics/spice/usb_dev.light.svg), [dark](06_schematics/spice/usb_dev.dark.svg) | [spice_usb_dev](https://notcleo.github.io/cleo/gallery/#spice_usb_dev) |
-| [spice/usb_host](../docs/07_wiring.md#spice-usb_host) | USB low-speed host: pull-downs | [light](06_schematics/spice/usb_host.light.svg), [dark](06_schematics/spice/usb_host.dark.svg) | [spice_usb_host](https://notcleo.github.io/cleo/gallery/#spice_usb_host) |
-| [spice/eth_tx](../docs/07_wiring.md#spice-eth_tx) | 10BASE-T transmit: level at the RJ45 | [light](06_schematics/spice/eth_tx.light.svg), [dark](06_schematics/spice/eth_tx.dark.svg) | [eth_tx_level](https://notcleo.github.io/cleo/gallery/#eth_tx_level) |
-| [spice/eth_tx_corners](../docs/07_wiring.md#spice-eth_tx_corners) | 10BASE-T transmit: six gates per leg and a 1 % supply | [light](06_schematics/spice/eth_tx_corners.light.svg), [dark](06_schematics/spice/eth_tx_corners.dark.svg) | [spice_eth_tx_corners](https://notcleo.github.io/cleo/gallery/#spice_eth_tx_corners) |
-| [spice/eth_pulldown](../docs/07_wiring.md#spice-eth_pulldown) | 10BASE-T transmit: pull-down and Schmitt buffer at the driver inputs | [light](06_schematics/spice/eth_pulldown.light.svg), [dark](06_schematics/spice/eth_pulldown.dark.svg) | [spice_eth_pulldown](https://notcleo.github.io/cleo/gallery/#spice_eth_pulldown) |
-| [spice/eth_rx](../docs/07_wiring.md#spice-eth_rx) | 10BASE-T receive: comparator window | [light](06_schematics/spice/eth_rx.light.svg), [dark](06_schematics/spice/eth_rx.dark.svg) | [spice_eth_rx](https://notcleo.github.io/cleo/gallery/#spice_eth_rx) |
+| [spice/i2c_rise](../docs/18_wiring.md#spice-i2c_rise) | I2C pull-ups: rise time against bus capacitance | [light](06_schematics/spice/i2c_rise.light.svg), [dark](06_schematics/spice/i2c_rise.dark.svg) | [i2c_rise](https://notcleo.github.io/cleo/gallery/#i2c_rise) |
+| [spice/spi_cs](../docs/18_wiring.md#spice-spi_cs) | SPI chip select pull-up | [light](06_schematics/spice/spi_cs.light.svg), [dark](06_schematics/spice/spi_cs.dark.svg) | [spice_spi_cs](https://notcleo.github.io/cleo/gallery/#spice_spi_cs) |
+| [spice/qspi](../docs/18_wiring.md#spice-qspi) | Quad SPI flash: pull-ups on IO2 and IO3 | [light](06_schematics/spice/qspi.light.svg), [dark](06_schematics/spice/qspi.dark.svg) | [spice_qspi](https://notcleo.github.io/cleo/gallery/#spice_qspi) |
+| [spice/sd](../docs/18_wiring.md#spice-sd) | SD card: pull-up on MISO | [light](06_schematics/spice/sd.light.svg), [dark](06_schematics/spice/sd.dark.svg) | [spice_sd](https://notcleo.github.io/cleo/gallery/#spice_sd) |
+| [spice/hd](../docs/18_wiring.md#spice-hd) | Single-wire UART and UPDI: pull-up | [light](06_schematics/spice/hd.light.svg), [dark](06_schematics/spice/hd.dark.svg) | [spice_hd](https://notcleo.github.io/cleo/gallery/#spice_hd) |
+| [spice/iso7816](../docs/18_wiring.md#spice-iso7816) | Smart card I/O: pull-up to 3 V | [light](06_schematics/spice/iso7816.light.svg), [dark](06_schematics/spice/iso7816.dark.svg) | [spice_iso7816](https://notcleo.github.io/cleo/gallery/#spice_iso7816) |
+| [spice/can_bench](../docs/18_wiring.md#spice-can_bench) | CAN bench bus: one pull-up | [light](06_schematics/spice/can_bench.light.svg), [dark](06_schematics/spice/can_bench.dark.svg) | [spice_can_bench](https://notcleo.github.io/cleo/gallery/#spice_can_bench) |
+| [spice/onewire](../docs/18_wiring.md#spice-onewire) | 1-Wire and DHT22: pull-up | [light](06_schematics/spice/onewire.light.svg), [dark](06_schematics/spice/onewire.dark.svg) | [spice_onewire](https://notcleo.github.io/cleo/gallery/#spice_onewire) |
+| [spice/od_one](../docs/18_wiring.md#spice-od_one) | SWIM and TM1637: pull-up | [light](06_schematics/spice/od_one.light.svg), [dark](06_schematics/spice/od_one.dark.svg) | [spice_od_one](https://notcleo.github.io/cleo/gallery/#spice_od_one) |
+| [spice/swd](../docs/18_wiring.md#spice-swd) | SWD: pull-up on SWDIO | [light](06_schematics/spice/swd.light.svg), [dark](06_schematics/spice/swd.dark.svg) | [spice_swd](https://notcleo.github.io/cleo/gallery/#spice_swd) |
+| [spice/mdio](../docs/18_wiring.md#spice-mdio) | MDIO: pull-up | [light](06_schematics/spice/mdio.light.svg), [dark](06_schematics/spice/mdio.dark.svg) | [spice_mdio](https://notcleo.github.io/cleo/gallery/#spice_mdio) |
+| [spice/lpc](../docs/18_wiring.md#spice-lpc) | LPC and Maple: pull-ups | [light](06_schematics/spice/lpc.light.svg), [dark](06_schematics/spice/lpc.dark.svg) | [spice_lpc](https://notcleo.github.io/cleo/gallery/#spice_lpc) |
+| [spice/cec](../docs/18_wiring.md#spice-cec) | HDMI-CEC: pull-up and series resistor | [light](06_schematics/spice/cec.light.svg), [dark](06_schematics/spice/cec.dark.svg) | [spice_cec](https://notcleo.github.io/cleo/gallery/#spice_cec) |
+| [spice/ps2](../docs/18_wiring.md#spice-ps2) | PS/2: MOSFET level shifter per line | [light](06_schematics/spice/ps2.light.svg), [dark](06_schematics/spice/ps2.dark.svg) | [spice_ps2](https://notcleo.github.io/cleo/gallery/#spice_ps2) |
+| [spice/mii](../docs/18_wiring.md#spice-mii) | MII: pull-down on TX_EN | [light](06_schematics/spice/mii.light.svg), [dark](06_schematics/spice/mii.dark.svg) | [spice_mii](https://notcleo.github.io/cleo/gallery/#spice_mii) |
+| [spice/rs485](../docs/18_wiring.md#spice-rs485) | RS-485: termination and bias, 100 m of cable | [light](06_schematics/spice/rs485.light.svg), [dark](06_schematics/spice/rs485.dark.svg) | [spice_rs485](https://notcleo.github.io/cleo/gallery/#spice_rs485) |
+| [spice/rs422](../docs/18_wiring.md#spice-rs422) | RS-422: termination at the receiver, 50 m of cable | [light](06_schematics/spice/rs422.light.svg), [dark](06_schematics/spice/rs422.dark.svg) | [spice_rs422](https://notcleo.github.io/cleo/gallery/#spice_rs422) |
+| [spice/can](../docs/18_wiring.md#spice-can) | CAN with a transceiver: termination and TXD pull-up, 20 m of cable | [light](06_schematics/spice/can.light.svg), [dark](06_schematics/spice/can.dark.svg) | [spice_can](https://notcleo.github.io/cleo/gallery/#spice_can) |
+| [spice/spw](../docs/18_wiring.md#spice-spw) | LVDS pair of a SpaceWire link, 10 m of cable | [light](06_schematics/spice/spw.light.svg), [dark](06_schematics/spice/spw.dark.svg) | [spice_spw](https://notcleo.github.io/cleo/gallery/#spice_spw) |
+| [spice/rs232](../docs/18_wiring.md#spice-rs232) | RS-232: driver level and slope at the worst load | [light](06_schematics/spice/rs232.light.svg), [dark](06_schematics/spice/rs232.dark.svg) | [spice_rs232](https://notcleo.github.io/cleo/gallery/#spice_rs232) |
+| [spice/lin](../docs/18_wiring.md#spice-lin) | LIN: controller pull-up of 1 kΩ | [light](06_schematics/spice/lin.light.svg), [dark](06_schematics/spice/lin.dark.svg) | [spice_lin](https://notcleo.github.io/cleo/gallery/#spice_lin) |
+| [spice/j1850](../docs/18_wiring.md#spice-j1850) | SAE J1850 VPW: bus driver and receive divider | [light](06_schematics/spice/j1850.light.svg), [dark](06_schematics/spice/j1850.dark.svg) | [spice_j1850](https://notcleo.github.io/cleo/gallery/#spice_j1850) |
+| [spice/midi](../docs/18_wiring.md#spice-midi) | MIDI: current loop at 3.3 V | [light](06_schematics/spice/midi.light.svg), [dark](06_schematics/spice/midi.dark.svg) | [spice_midi](https://notcleo.github.io/cleo/gallery/#spice_midi) |
+| [spice/irda](../docs/18_wiring.md#spice-irda) | IrDA transceiver: supply filter for the LED pulses | [light](06_schematics/spice/irda.light.svg), [dark](06_schematics/spice/irda.dark.svg) | [spice_irda](https://notcleo.github.io/cleo/gallery/#spice_irda) |
+| [spice/ir](../docs/18_wiring.md#spice-ir) | Infrared: LED driver and receiver module | [light](06_schematics/spice/ir.light.svg), [dark](06_schematics/spice/ir.dark.svg) | [spice_ir](https://notcleo.github.io/cleo/gallery/#spice_ir) |
+| [spice/dali](../docs/18_wiring.md#spice-dali) | DALI: isolated transmitter and receiver | [light](06_schematics/spice/dali.light.svg), [dark](06_schematics/spice/dali.dark.svg) | [spice_dali](https://notcleo.github.io/cleo/gallery/#spice_dali) |
+| [spice/psi5](../docs/18_wiring.md#spice-psi5) | PSI5: current sender and comparator | [light](06_schematics/spice/psi5.light.svg), [dark](06_schematics/spice/psi5.dark.svg) | [spice_psi5](https://notcleo.github.io/cleo/gallery/#spice_psi5) |
+| [spice/rfid](../docs/18_wiring.md#spice-rfid) | EM4100: envelope detector and comparator | [light](06_schematics/spice/rfid.light.svg), [dark](06_schematics/spice/rfid.dark.svg) | [spice_rfid](https://notcleo.github.io/cleo/gallery/#spice_rfid) |
+| [spice/ws2812_level](../docs/18_wiring.md#spice-ws2812_level) | WS2812: data level and supply of a 5 V strip | [light](06_schematics/spice/ws2812_level.light.svg), [dark](06_schematics/spice/ws2812_level.dark.svg) | [ws2812_level](https://notcleo.github.io/cleo/gallery/#ws2812_level) |
+| [spice/buf5](../docs/18_wiring.md#spice-buf5) | 5 V output with a 74AHCT buffer | [light](06_schematics/spice/buf5.light.svg), [dark](06_schematics/spice/buf5.dark.svg) | [spice_buf5](https://notcleo.github.io/cleo/gallery/#spice_buf5) |
+| [spice/div5](../docs/18_wiring.md#spice-div5) | Divider from 5 V to a pad | [light](06_schematics/spice/div5.light.svg), [dark](06_schematics/spice/div5.dark.svg) | [spice_div5](https://notcleo.github.io/cleo/gallery/#spice_div5) |
+| [spice/wiegand](../docs/18_wiring.md#spice-wiegand) | Wiegand output: open collector with NPN | [light](06_schematics/spice/wiegand.light.svg), [dark](06_schematics/spice/wiegand.dark.svg) | [spice_wiegand](https://notcleo.github.io/cleo/gallery/#spice_wiegand) |
+| [spice/i2s](../docs/18_wiring.md#spice-i2s) | I2S: direct connection at 3.3 V | [light](06_schematics/spice/i2s.light.svg), [dark](06_schematics/spice/i2s.dark.svg) | [spice_i2s](https://notcleo.github.io/cleo/gallery/#spice_i2s) |
+| [spice/spdif](../docs/18_wiring.md#spice-spdif) | S/PDIF on coax: level, impedance and receiver | [light](06_schematics/spice/spdif.light.svg), [dark](06_schematics/spice/spdif.dark.svg) | [spice_spdif](https://notcleo.github.io/cleo/gallery/#spice_spdif) |
+| [spice/usb_dev](../docs/18_wiring.md#spice-usb_dev) | USB low-speed device: pull-up, series resistors and edge capacitors | [light](06_schematics/spice/usb_dev.light.svg), [dark](06_schematics/spice/usb_dev.dark.svg) | [spice_usb_dev](https://notcleo.github.io/cleo/gallery/#spice_usb_dev) |
+| [spice/usb_host](../docs/18_wiring.md#spice-usb_host) | USB low-speed host: pull-downs | [light](06_schematics/spice/usb_host.light.svg), [dark](06_schematics/spice/usb_host.dark.svg) | [spice_usb_host](https://notcleo.github.io/cleo/gallery/#spice_usb_host) |
+| [spice/eth_tx](../docs/18_wiring.md#spice-eth_tx) | 10BASE-T transmit: level at the RJ45 | [light](06_schematics/spice/eth_tx.light.svg), [dark](06_schematics/spice/eth_tx.dark.svg) | [eth_tx_level](https://notcleo.github.io/cleo/gallery/#eth_tx_level) |
+| [spice/eth_tx_corners](../docs/18_wiring.md#spice-eth_tx_corners) | 10BASE-T transmit: six gates per leg and a 1 % supply | [light](06_schematics/spice/eth_tx_corners.light.svg), [dark](06_schematics/spice/eth_tx_corners.dark.svg) | [spice_eth_tx_corners](https://notcleo.github.io/cleo/gallery/#spice_eth_tx_corners) |
+| [spice/eth_pulldown](../docs/18_wiring.md#spice-eth_pulldown) | 10BASE-T transmit: pull-down and Schmitt buffer at the driver inputs | [light](06_schematics/spice/eth_pulldown.light.svg), [dark](06_schematics/spice/eth_pulldown.dark.svg) | [spice_eth_pulldown](https://notcleo.github.io/cleo/gallery/#spice_eth_pulldown) |
+| [spice/eth_rx](../docs/18_wiring.md#spice-eth_rx) | 10BASE-T receive: comparator window | [light](06_schematics/spice/eth_rx.light.svg), [dark](06_schematics/spice/eth_rx.dark.svg) | [spice_eth_rx](https://notcleo.github.io/cleo/gallery/#spice_eth_rx) |
 
 ## 07_wiring
 
@@ -272,7 +272,7 @@ The placed chip and the pin headers of the demo board. [scripts/layout_map.py](.
 
 ## Program index
 
-Which diagram shows which protocol, for every row of [05_protocols.md](../docs/05_protocols.md). "od" means open drain.
+Which diagram shows which protocol, for every row of [07_protocols.md](../docs/07_protocols.md). "od" means open drain.
 
 | # | Protocol | Program | Role | Pads | External parts | Diagram |
 |---|---|---|---|---|---|---|
@@ -476,7 +476,7 @@ Each part has the drawing and its steps as a table. The table opens with a click
 
 </details>
 
-Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_arb.v; src/jspe_link.v; src/jspe_feed.v; src/jspe_eth_rx.v; docs/03_architecture.md
+Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_arb.v; src/jspe_link.v; src/jspe_feed.v; src/jspe_eth_rx.v; docs/02_architecture.md
 
 ### When Cleo helps: hard IP and physical interface present or missing
 
@@ -496,7 +496,7 @@ Sources: src/tt_um_notcleo_jspe.v; src/jspe_engine.v; src/jspe_pins.v; src/jspe_
 
 </details>
 
-Sources: general background (hard IP and line parts on a typical board); case 4 example: docs/07_wiring.md, docs/spec/eth_rx.md
+Sources: general background (hard IP and line parts on a typical board); case 4 example: docs/18_wiring.md, docs/spec/eth_rx.md
 
 ### Hard IP: mode setup
 
@@ -605,7 +605,7 @@ Sources: general background on a microcontroller's built-in peripheral; no Cleo 
 
 </details>
 
-Sources: docs/03_architecture.md; docs/spec/pins.md section 5
+Sources: docs/02_architecture.md; docs/spec/pins.md section 5
 
 ### Case 4 (hard IP and physical interface missing): Cleo plus a breakout Pmod
 
@@ -650,7 +650,7 @@ Sources: docs/03_architecture.md; docs/spec/pins.md section 5
 
 </details>
 
-Sources: docs/07_wiring.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/03_architecture.md
+Sources: docs/18_wiring.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s header; docs/02_architecture.md
 
 ### Cleo: how a protocol program is loaded and started
 
@@ -679,7 +679,7 @@ Sources: docs/07_wiring.md; docs/spec/eth_rx.md; docs/spec/programs/eth_tx.s hea
 
 </details>
 
-Sources: docs/03_architecture.md; docs/spec/hostif.md; host/jspe.py (load)
+Sources: docs/02_architecture.md; docs/spec/hostif.md; host/jspe.py (load)
 
 ### Cleo: transmit path inside the chip
 
@@ -704,7 +704,7 @@ Sources: docs/03_architecture.md; docs/spec/hostif.md; host/jspe.py (load)
 
 </details>
 
-Sources: docs/03_architecture.md (host link, FIFOs, engines, pads); docs/spec/arch.md
+Sources: docs/02_architecture.md (host link, FIFOs, engines, pads); docs/spec/arch.md
 
 ### Cleo: receive path inside the chip
 
@@ -728,7 +728,7 @@ Sources: docs/03_architecture.md (host link, FIFOs, engines, pads); docs/spec/ar
 
 </details>
 
-Sources: docs/03_architecture.md (pin synchronizer, engines, FIFOs, host link); docs/spec/arch.md
+Sources: docs/02_architecture.md (pin synchronizer, engines, FIFOs, host link); docs/spec/arch.md
 
 ### UART echo on the demo board: which RP2350 pin meets which Cleo pin
 
@@ -754,7 +754,7 @@ Sources: docs/03_architecture.md (pin synchronizer, engines, FIFOs, host link); 
 
 </details>
 
-Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/07_wiring.md section 7.
+Sources: docs/spec/pins.md section 2, host/examples/tt_demoboard/cleo_uart_echo.py, docs/18_wiring.md section 7.
 
 ### Sensor emulation: Cleo is the I2C sensor and stretches one chosen read
 
@@ -885,7 +885,7 @@ Sources: host/jspe.py, docs/spec/hostif.md section 6, sw/tests/test_usecases.py,
 
 </details>
 
-Sources: docs/05_protocols.md
+Sources: docs/07_protocols.md
 
 ### Driver bench: stock Linux drivers against a Cleo that misbehaves in one chosen way
 
@@ -895,7 +895,7 @@ Sources: docs/05_protocols.md
 </picture>
 
 - The drivers and the kernel are the ones of the stock image; only the modules cleo_glue.ko and cleo_spi.ko, bridge.py and op.py are ours.
-- Run it with tools/driver_bench/run.sh; the results are in docs/09_driver_bench.md.
+- Run it with tools/driver_bench/run.sh; the results are in docs/11_driver_bench.md.
 
 <details><summary>Steps as a table</summary>
 
@@ -926,7 +926,7 @@ Sources: docs/05_protocols.md
 
 </details>
 
-Sources: tools/driver_bench; docs/09_driver_bench.md
+Sources: tools/driver_bench; docs/11_driver_bench.md
 
 ### Bus monitor: Cleo listens and never drives
 
@@ -967,7 +967,7 @@ Sources: tools/driver_bench; docs/09_driver_bench.md
 
 </details>
 
-Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/05_protocols.md; docs/spec/pins.md 3.8
+Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b.s; docs/07_protocols.md; docs/spec/pins.md 3.8
 
 ### Protocol bridge: two engines, the data never passes through the host
 
@@ -1011,7 +1011,7 @@ Sources: program headers of i2c_mon.s, spi_mon.s, uart_mon.s, usb_sniff.s, can2b
 
 </details>
 
-Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/memmap.md; docs/05_protocols.md rows 11, 12
+Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/memmap.md; docs/07_protocols.md rows 11, 12
 
 ### Fault and robustness testing with -D FAULTS=1
 
@@ -1055,7 +1055,7 @@ Sources: program headers of bridge_uart_spi.s and bridge_i2c_uart.s; docs/spec/m
 
 </details>
 
-Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/05_protocols.md (fault injection row)
+Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/07_protocols.md (fault injection row)
 
 ### Scenario files: one YAML, run on ISS and RTL in CI, board plan ready
 
@@ -1098,7 +1098,7 @@ Sources: docs/spec/programs/fault_design.md; host/fault.py; scenarios/fault_camp
 
 </details>
 
-Sources: docs/22_software.md section 6; docs/spec/scenario_design.md; host/scenario.py; scenarios/
+Sources: docs/04_software.md section 6; docs/spec/scenario_design.md; host/scenario.py; scenarios/
 
 ### JTAG controller (jtag_ctrl.s)
 
@@ -1136,7 +1136,7 @@ Sources: docs/22_software.md section 6; docs/spec/scenario_design.md; host/scena
 
 </details>
 
-Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### UART TX and RX (uart_tx.s on E0, uart_rx.s on E1)
 
@@ -1180,7 +1180,7 @@ Sources: docs/spec/programs/jtag_ctrl.s header; docs/spec/programs/debug_design.
 
 </details>
 
-Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### SPI controller (spi_ctrl.s on E0)
 
@@ -1224,7 +1224,7 @@ Sources: docs/spec/programs/uart_tx.s and uart_rx.s headers; host/examples/uart.
 
 </details>
 
-Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### SPI target with a register table (spi_tgt.s on E0)
 
@@ -1265,7 +1265,7 @@ Sources: docs/spec/programs/spi_ctrl.s header; host/examples/spi.py; docs/05_pro
 
 </details>
 
-Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### I2C controller (i2c_ctrl.s on E0)
 
@@ -1308,7 +1308,7 @@ Sources: docs/spec/programs/spi_tgt.s header; host/examples/spi.py; docs/05_prot
 
 </details>
 
-Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### I2C target: Cleo plays the sensor (i2c_tgt.s on E0)
 
@@ -1353,7 +1353,7 @@ Sources: docs/spec/programs/i2c_ctrl.s header; host/examples/i2c.py; docs/05_pro
 
 </details>
 
-Sources: docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_design.md; docs/spec/programs/fault_design.md; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_design.md; docs/spec/programs/fault_design.md; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### SWD host (swd_host.s on E0)
 
@@ -1390,7 +1390,7 @@ Sources: docs/spec/programs/i2c_tgt.s header; docs/spec/programs/i2c_options_des
 
 </details>
 
-Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.md; host/debug.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### MDIO station, clause 22 and 45 (mdio_ctrl.s on E0)
 
@@ -1427,7 +1427,7 @@ Sources: docs/spec/programs/swd_host.s header; docs/spec/programs/debug_design.m
 
 </details>
 
-Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md; host/eth.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md; host/eth.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### CAN 2.0A/B node with a transceiver (can2b.s, XCVR=1)
 
@@ -1472,7 +1472,7 @@ Sources: docs/spec/programs/mdio_ctrl.s header; docs/spec/programs/eth_design.md
 
 </details>
 
-Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; host/examples/can.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; host/examples/can.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### WS2812 / SK6812 LEDs (ws2812.s on E0)
 
@@ -1513,7 +1513,7 @@ Sources: docs/spec/programs/can2b.s header; docs/spec/programs/can_design.md; ho
 
 </details>
 
-Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md (SK6812); host/examples/ws2812.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### Manchester TX and RX (manchester.s: TX on E0, RX on E1)
 
@@ -1551,7 +1551,7 @@ Sources: docs/spec/programs/ws2812.s header; docs/spec/programs/extras_design.md
 
 </details>
 
-Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### USB 2.0 low-speed device (usb_ls.s: TX on E0, RX on E1)
 
@@ -1595,7 +1595,7 @@ Sources: docs/spec/programs/manchester.s header; host/examples/manchester.py; do
 
 </details>
 
-Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md; host/examples/usb_hid.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### 10BASE-T transmit (eth_tx.s on E0, fed from memory by jspe_feed)
 
@@ -1637,7 +1637,7 @@ Sources: docs/spec/programs/usb_ls.s header; docs/spec/programs/usb_ls_design.md
 
 </details>
 
-Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/07_wiring.md; host/eth.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; docs/18_wiring.md; host/eth.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### 10BASE-T receive (hardware block jspe_eth_rx, frames into a memory ring)
 
@@ -1680,7 +1680,7 @@ Sources: docs/spec/programs/eth_tx.s header; docs/spec/programs/eth_design.md; d
 
 </details>
 
-Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/memmap.md; docs/07_wiring.md; host/eth.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/memmap.md; docs/18_wiring.md; host/eth.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### 10BASE-T on Cleo: transmit is a program, receive has dedicated RTL
 
@@ -1735,7 +1735,7 @@ Sources: docs/spec/eth_rx.md; docs/spec/programs/rx_ring.inc; docs/spec/memmap.m
 
 </details>
 
-Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_eth_crc.v; src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/07_wiring.md
+Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_eth_crc.v; src/jspe_feed.v; src/jspe_link.v; docs/spec/programs/eth_tx.s; host/eth.py; docs/18_wiring.md
 
 ### Ethernet Pmod: the analog parts between Cleo and the RJ45 jack
 
@@ -1744,7 +1744,7 @@ Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_et
   <img alt="Ethernet Pmod: the analog parts between Cleo and the RJ45 jack" src="03_protocols/eth_pmod.light.svg">
 </picture>
 
-- Nothing here has been built; amplitudes are calculated in docs/07_wiring.md 8.3 and 8.4.
+- Nothing here has been built; amplitudes are calculated in docs/18_wiring.md 8.3 and 8.4.
 
 <details><summary>Steps as a table</summary>
 
@@ -1771,7 +1771,7 @@ Sources: src/jspe_eth_smp.v; src/jspe_eth_rx.v; src/jspe_eth_dpll.v; src/jspe_et
 
 </details>
 
-Sources: docs/07_wiring.md section 8.
+Sources: docs/18_wiring.md section 8.
 
 ### How a protocol runs on Cleo (any program, any engine)
 
@@ -1813,12 +1813,12 @@ Sources: docs/07_wiring.md section 8.
 | Step | Where | What happens |
 |---|---|---|
 | i | Per protocol | Three things change: the program (.s file and -D options), the pads (PAD owner, pin, open drain, invert) and the external parts (docs/spec/pins.md section 5). |
-| i | Which program | Every program and its pads: the program index in diagrams/README.md (130 rows of docs/05_protocols.md). |
+| i | Which program | Every program and its pads: the program index in diagrams/README.md (130 rows of docs/07_protocols.md). |
 | i | Status | All programs run in simulation (ISS, RTL); nothing has run on silicon. |
 
 </details>
 
-Sources: docs/03_architecture.md; host/jspe.py; docs/05_protocols.md; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/02_architecture.md; host/jspe.py; docs/07_protocols.md; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### Bridge UART RX → SPI controller TX (bridge_uart_spi.s on E1 and E0)
 
@@ -1864,7 +1864,7 @@ Sources: docs/03_architecture.md; host/jspe.py; docs/05_protocols.md; docs/05_pr
 
 </details>
 
-Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### Bridge I2C target write → UART TX (bridge_i2c_uart.s on E0 and E1)
 
@@ -1908,7 +1908,7 @@ Sources: docs/spec/programs/bridge_uart_spi.s header; docs/spec/programs/bridge_
 
 </details>
 
-Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_design.md; docs/spec/memmap.md; host/examples/bridge.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### SPI monitor: two engines listen, no pad is driven (spi_mon.s on E0 and E1)
 
@@ -1950,7 +1950,7 @@ Sources: docs/spec/programs/bridge_i2c_uart.s header; docs/spec/programs/bridge_
 
 </details>
 
-Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.md; formal/RESULTS.md (a_mon); host/monitor.py; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### Fault injection: a fault word per engine, written by the host, read by the engine (uart_tx.s FAULTS=1)
 
@@ -1998,7 +1998,7 @@ Sources: docs/spec/programs/spi_mon.s header; docs/spec/programs/monitor_design.
 
 </details>
 
-Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header; host/fault.py; scenarios/fault_campaign_uart.yaml; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### Data in program memory: tables, buffers, rings and the feeder
 
@@ -2044,7 +2044,7 @@ Sources: docs/spec/programs/fault_design.md; docs/spec/programs/uart_tx.s header
 
 </details>
 
-Sources: docs/spec/memmap.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; docs/05_protocols.md; docs/spec/pins.md section 5; setup steps: docs/03_architecture.md
+Sources: docs/spec/memmap.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, lin_resp.s, eth_tx.s; docs/spec/programs/rx_ring.inc; docs/07_protocols.md; docs/spec/pins.md section 5; setup steps: docs/02_architecture.md
 
 ### 1 · Lint and structure: Verilator and yosys read every RTL file
 
@@ -2081,7 +2081,7 @@ Sources: docs/spec/memmap.md; headers of i2c_eeprom.s, i2c_regs.s, spi_flash.s, 
 
 </details>
 
-Sources: docs/08_verification.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547
+Sources: docs/10_verification.md section 2 (lint, structure row); Makefile targets lint, struct and check; .github/workflows/verify.yaml; D547
 
 ### 2 · One ISA source: isa.yaml generates every encoding
 
@@ -2115,7 +2115,7 @@ Sources: docs/08_verification.md section 2 (lint, structure row); Makefile targe
 
 </details>
 
-Sources: docs/08_verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py
+Sources: docs/10_verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/tests/test_toolchain.py
 
 ### 3 · ISS and toolchain tests: all 112 programs against independent bus models
 
@@ -2147,12 +2147,12 @@ Sources: docs/08_verification.md section 2 (ISA consistency); sw/gen_isa.py; sw/
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Each of the 112 programs meets the protocol timing its tests check in the ISS, against models that share no code with it. |
-| i | Slow tests | The other 8 slow tests pass locally, outside CI (08_verification.md 2). |
+| i | Slow tests | The other 8 slow tests pass locally, outside CI (10_verification.md 2). |
 | i | Does not prove | That the RTL does the same (lockstep checks that); a timing rule that the ISS and a model both misread stays hidden. |
 
 </details>
 
-Sources: docs/08_verification.md section 2 (ISS + toolchain, bus models); sw/tests/; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)
+Sources: docs/10_verification.md section 2 (ISS + toolchain, bus models); sw/tests/; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)
 
 ### 4 · Static arming bound against the ISS sweep
 
@@ -2194,7 +2194,7 @@ Sources: docs/08_verification.md section 2 (ISS + toolchain, bus models); sw/tes
 
 </details>
 
-Sources: docs/08_verification.md section 2 (static bound row); docs/04_isa.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py
+Sources: docs/10_verification.md section 2 (static bound row); docs/03_isa.md section 8; D100, D297; sw/tests/test_bounds.py, test_sweep.py
 
 ### 5 · RTL block tests: one cocotb test file per block
 
@@ -2224,11 +2224,11 @@ Sources: docs/08_verification.md section 2 (static bound row); docs/04_isa.md se
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Each of the 9 blocks behaves as arch.md says at its ports, in the cases the tests drive. |
-| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (08_verification.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks. |
+| i | Does not prove | Blocks without a block test (jspe_mem, alu, timer, shift, epins, seq; the Ethernet helpers): engine lockstep, the eth_rx tests, system tests and formal cover them (10_verification.md 7); the three Ethernet helpers are proven only inside the eth_rx proof. Nor the glue between blocks. |
 
 </details>
 
-Sources: docs/08_verification.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)
+Sources: docs/10_verification.md sections 2 and 7 (RTL block tests); test/unit/; .github/workflows/test.yaml (unit job)
 
 ### 6 · Engine lockstep: one RTL engine against the ISS, clock by clock
 
@@ -2265,7 +2265,7 @@ Sources: docs/08_verification.md sections 2 and 7 (RTL block tests); test/unit/;
 
 </details>
 
-Sources: docs/08_verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)
+Sources: docs/10_verification.md section 2 (engine lockstep); test/unit/jspe_engine/test_jspe_engine.py, iss_trace.py; full.yaml lockstep job; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151)
 
 ### 7 · System lockstep: the whole chip against the ISS at the pads
 
@@ -2301,7 +2301,7 @@ Sources: docs/08_verification.md section 2 (engine lockstep); test/unit/jspe_eng
 
 </details>
 
-Sources: docs/08_verification.md section 2 (system lockstep); test/test.py; test/*.py
+Sources: docs/10_verification.md section 2 (system lockstep); test/test.py; test/*.py
 
 ### 8 · Random regression: random programs (RND1) and random protocol traffic (RND2)
 
@@ -2338,7 +2338,7 @@ Sources: docs/08_verification.md section 2 (system lockstep); test/test.py; test
 
 </details>
 
-Sources: docs/08_verification.md sections 2, 7 and 10.3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py
+Sources: docs/10_verification.md sections 2, 7 and 10.3; D283; test/test.py, test/test_rnd.py, sw/tests/test_rnd.py
 
 ### 9 · Coverage: what the tests and proofs reach
 
@@ -2374,19 +2374,19 @@ Sources: docs/08_verification.md sections 2, 7 and 10.3; D283; test/test.py, tes
 
 | Step | Where | What happens |
 |---|---|---|
-| 7 | All → 08_verification.md | One table per kind, numbers only, with the commit they were measured on |
+| 7 | All → 10_verification.md | One table per kind, numbers only, with the commit they were measured on |
 
 **Note**
 
 | Step | Where | What happens |
 |---|---|---|
-| i | Unhit lines | The 2 unhit lines are unreachable defaults of the link state machines (08_verification.md 7). |
+| i | Unhit lines | The 2 unhit lines are unreachable defaults of the link state machines (10_verification.md 7). |
 | i | Proves | Which lines, branches, covers and protocol rows the tests reach. |
 | i | Does not prove | That what is reached is checked correctly; ISS functional coverage bins are planned, not collected. |
 
 </details>
 
-Sources: docs/08_verification.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_tests.yaml
+Sources: docs/10_verification.md sections 2, 7, 10.1 and 10.2; docs/spec/protocol_tests.yaml
 
 ### 10 · Formal: every block proven against properties from the spec
 
@@ -2418,11 +2418,11 @@ Sources: docs/08_verification.md sections 2, 7, 10.1 and 10.2; docs/spec/protoco
 |---|---|---|
 | i | Top level | From any state, reset reaches the reset values with no X, and no pad drives until the host enables it. |
 | i | Proves | The properties hold in every reachable state of each block, not only in the states the tests visit. |
-| i | Does not prove | Protocol programs, except uart_tx.s at one setting (docs/08_verification.md section 3); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model. |
+| i | Does not prove | Protocol programs, except uart_tx.s at one setting (docs/10_verification.md section 3); properties nobody wrote (diagram 11 checks the written ones bite); the SRAM beyond the PDK behavioural model. |
 
 </details>
 
-Sources: docs/08_verification.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby
+Sources: docs/10_verification.md section 3; formal/RESULTS.md; formal/PLAN.md; formal/*.sby
 
 ### 11 · Mutation: do the formal properties catch real faults?
 
@@ -2457,7 +2457,7 @@ Sources: docs/08_verification.md section 3; formal/RESULTS.md; formal/PLAN.md; f
 
 </details>
 
-Sources: docs/08_verification.md sections 2 and 11; scripts/mutate.py; formal/mutants/
+Sources: docs/10_verification.md sections 2 and 11; scripts/mutate.py; formal/mutants/
 
 ### 12 · Gate level: the system tests on the post-layout netlist
 
@@ -2493,7 +2493,7 @@ Sources: docs/08_verification.md sections 2 and 11; scripts/mutate.py; formal/mu
 
 </details>
 
-Sources: docs/08_verification.md section 8; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811); test/Makefile; test/gl_rand.v; D439, D441
+Sources: docs/10_verification.md section 8; [full run](https://github.com/NotCleo/JS-PE/actions/runs/53146843151); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811); test/Makefile; test/gl_rand.v; D439, D441
 
 ### 13 · SDF simulation: the netlist with slow-corner delays
 
@@ -2524,11 +2524,11 @@ Sources: docs/08_verification.md section 8; [full run](https://github.com/NotCle
 | Step | Where | What happens |
 |---|---|---|
 | i | Proves | Function, setup, hold and pulse width hold at slow-corner delays on every path these tests toggle. |
-| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, pads, board or metastability. The fast corner has a run of its own (08_verification.md section 13), the typical one has none. |
+| i | Does not prove | Paths the tests do not toggle (STA is the sign-off: +2.061 ns, diagram 15), glitches shorter than a gate delay, pads, board or metastability. The fast corner has a run of its own (10_verification.md section 13), the typical one has none. |
 
 </details>
 
-Sources: docs/08_verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)
+Sources: docs/10_verification.md section 13; .github/workflows/sdf.yaml; test/sdf_check.v, test/sdf_cases.v; [sdf run](https://github.com/NotCleo/JS-PE/actions/runs/52238810741)
 
 ### 14 · Netlist equivalence: the post-route netlist computes the RTL
 
@@ -2568,7 +2568,7 @@ Sources: docs/08_verification.md section 13; .github/workflows/sdf.yaml; test/sd
 
 </details>
 
-Sources: docs/08_verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)
+Sources: docs/10_verification.md section 12; scripts/neteq.py; .github/workflows/neteq.yaml; [neteq run](https://github.com/NotCleo/JS-PE/actions/runs/52238815277)
 
 ### 15 · Physical sign-off: timing, layout checks, power
 
@@ -2610,7 +2610,7 @@ Sources: docs/08_verification.md section 12; scripts/neteq.py; .github/workflows
 
 </details>
 
-Sources: docs/08_verification.md sections 2 and 4; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) (final/metrics.json); D051, D370
+Sources: docs/10_verification.md sections 2 and 4; [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811) (final/metrics.json); D051, D370
 
 ### 16 · Power from real workloads, and IR drop
 
@@ -2648,7 +2648,7 @@ Sources: docs/08_verification.md sections 2 and 4; [gds run](https://github.com/
 
 </details>
 
-Sources: docs/15_power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; [power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); .github/workflows/irdrop.yaml; D370, D453, D636
+Sources: docs/17_power.md; .github/workflows/power.yaml; test/power_gl.py; scripts/power.tcl; [power run](https://github.com/NotCleo/JS-PE/actions/runs/52238820059); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/49389605957); .github/workflows/irdrop.yaml; D370, D453, D636
 
 ### 17 · Timing margin: sweep two parameters, compare with the predicted boundary
 
@@ -2686,7 +2686,7 @@ Sources: docs/15_power.md; .github/workflows/power.yaml; test/power_gl.py; scrip
 
 </details>
 
-Sources: docs/08_verification.md section 16; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524
+Sources: docs/10_verification.md section 16; docs/spec/margin_design.md; scripts/margin.py; sw/tests/models.py; D443, D520, D521, D524
 
 ### 18 · sigrok cross-check: third-party decoders read the RTL pads
 
@@ -2724,7 +2724,7 @@ Sources: docs/08_verification.md section 16; docs/spec/margin_design.md; scripts
 
 </details>
 
-Sources: docs/08_verification.md section 14; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420
+Sources: docs/10_verification.md section 14; docs/spec/sigrok_check.md; scripts/sigrok_run.py; test/sigrok_hook.py; test/tb.v; D420
 
 ### 19a · Interop: unmodified OpenOCD debugs Cleo over JTAG and SWD
 
@@ -2760,7 +2760,7 @@ Sources: docs/08_verification.md section 14; docs/spec/sigrok_check.md; scripts/
 
 </details>
 
-Sources: docs/08_verification.md section 15 (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527
+Sources: docs/10_verification.md section 15 (OpenOCD); test/interop_openocd.py; .github/workflows/interop.yaml; D527
 
 ### 19b · Interop: the Linux kernel enumerates Cleo's USB device over USB/IP
 
@@ -2798,7 +2798,7 @@ Sources: docs/08_verification.md section 15 (OpenOCD); test/interop_openocd.py; 
 
 </details>
 
-Sources: docs/08_verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058)
+Sources: docs/10_verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/tests/usb_host.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058)
 
 ### 19c · Interop: Linux resolves Cleo's address with ARP over a TAP device
 
@@ -2841,7 +2841,7 @@ Sources: docs/08_verification.md section 15 (USB/IP); scripts/usbip_cleo.py; sw/
 
 </details>
 
-Sources: docs/08_verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058); D451
+Sources: docs/10_verification.md section 15 (ARP over a TAP device); docs/spec/arp_tap_design.md; test/interop_arp_rtl.py; [interop run](https://github.com/NotCleo/JS-PE/actions/runs/53067001058); D451
 
 ### 20 · PIO host link: checked on a PIO model that two references agree with
 
@@ -2876,7 +2876,7 @@ Sources: docs/08_verification.md section 15 (ARP over a TAP device); docs/spec/a
 
 </details>
 
-Sources: docs/03_architecture.md sections 10.1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py
+Sources: docs/02_architecture.md sections 10.1 and 8; docs/spec/pio_link_design.md; sw/pio_emu.py; sw/tests/test_pio_link.py; test/test.py; scripts/pio_check_pico.py, pio_check_xemu.py
 
 ### 21 · Scenario runner: one YAML file, checked, then run on the ISS, the RTL or a board
 
@@ -2912,7 +2912,7 @@ Sources: docs/03_architecture.md sections 10.1 and 8; docs/spec/pio_link_design.
 
 </details>
 
-Sources: docs/22_software.md section 6; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py
+Sources: docs/04_software.md section 6; docs/spec/scenario_design.md; host/scenario.py, host/scenario_board.py; scenarios/; sw/tests/test_scenario.py; test/test_scenario.py
 
 ### 22 · Flexibility trial: five protocols drawn by a public beacon, on the frozen chip
 
@@ -2955,7 +2955,7 @@ Sources: docs/22_software.md section 6; docs/spec/scenario_design.md; host/scena
 
 </details>
 
-Sources: docs/05_protocols.md; sw/trial/draw.py, new_protocol.py; [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811); D421, D538
+Sources: docs/06_flexibility_trial.md; sw/trial/draw.py, new_protocol.py; [test run](https://github.com/NotCleo/JS-PE/actions/runs/53067000979); [gds run](https://github.com/NotCleo/JS-PE/actions/runs/52278803811); D421, D538
 
 ### 24 · Every method, by the layer it checks
 
@@ -3012,7 +3012,7 @@ Sources: docs/05_protocols.md; sw/trial/draw.py, new_protocol.py; [test run](htt
 
 </details>
 
-Sources: docs/08_verification.md sections 1, 2, 7 and 9; diagrams 1–22
+Sources: docs/10_verification.md sections 1, 2, 7 and 9; diagrams 1–22
 
 ### Toolchain: from a .s program to a checked image and its three users
 
@@ -3054,7 +3054,7 @@ Sources: docs/08_verification.md sections 1, 2, 7 and 9; diagrams 1–22
 
 </details>
 
-Sources: docs/22_software.md sections 2 and 3; docs/04_isa.md section 7; sw/jspe_asm.py; sw/jspe_iss.py; sw/jspe_lint.py; test/test_uart.py (Bench.load); host/jspe.py
+Sources: docs/04_software.md sections 2 and 3; docs/03_isa.md section 7; sw/jspe_asm.py; sw/jspe_iss.py; sw/jspe_lint.py; test/test_uart.py (Bench.load); host/jspe.py
 
 ### Host stack: from the PC through the RP2350 to a device
 
@@ -3091,7 +3091,7 @@ Sources: docs/22_software.md sections 2 and 3; docs/04_isa.md section 7; sw/jspe
 | 7 | jspe.py → host link | send(engine, data): the stream is selected, then the bytes follow |
 | 8 | Host link → RP2350 | H_RDY high = wait: the RX FIFO of the selected stream is nearly full. The UART stops by itself, on its CTS input |
 | 9 | Host link → engine → pins | The program takes a byte from its FIFO and drives the pins at the times of the protocol |
-| 10 | Pins → device | The protocol itself, at 3.3 V; some protocols need parts in between (07_wiring.md) |
+| 10 | Pins → device | The protocol itself, at 3.3 V; some protocols need parts in between (18_wiring.md) |
 | 11 | Device → pins → engine | The program reads the answer and puts bytes and events into its TX FIFO |
 | 12 | Host link → jspe.py | Bytes and events of all engines share H_TX, marked with the engine number |
 | 13 | jspe.py → layer → script | recv(engine) returns the bytes; the layer module turns them into fields or messages |
@@ -3105,7 +3105,7 @@ Sources: docs/22_software.md sections 2 and 3; docs/04_isa.md section 7; sw/jspe
 
 </details>
 
-Sources: docs/22_software.md sections 5 and 6; docs/03_architecture.md section 10; host/jspe.py; host/uart_layers.py; host/scenario_board.py
+Sources: docs/04_software.md sections 5 and 6; docs/02_architecture.md section 10; host/jspe.py; host/uart_layers.py; host/scenario_board.py
 
 ### New protocol: from the template to the board, without a change to the chip
 
@@ -3150,4 +3150,4 @@ Sources: docs/22_software.md sections 5 and 6; docs/03_architecture.md section 1
 
 </details>
 
-Sources: docs/22_software.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml
+Sources: docs/04_software.md section 8; sw/trial/new_protocol.py; sw/trial/template/; Makefile targets test-par, check and gl-local; .github/workflows/gds.yaml

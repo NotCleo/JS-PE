@@ -8,5 +8,5 @@ Build in sw/ (plain Python 3, no deps beyond pyyaml/pytest):
 2. jspe_asm.py: two-pass, labels, expressions, directives from isa.md; outputs .hex ($readmemh) and .bin (host load). Clear error messages with line numbers.
 3. jspe_iss.py: cycle-accurate per isa.md: engines, pins (in/out/oe per pin), sync delay, timers, FIFOs, host port. Optional trace of (cycle, engine, pc, pins) to a text file.
 4. sw/tests/: protocol checkers (UART decoder, SPI controller/target model, I2C bus model with open-drain wired-AND, ACK, stretching) and pytest tests running every program in docs/spec/programs/ on the ISS at ≥2 configurations each, including error cases.
-Done = `make swtest` all pass, every paper program assembles and passes. Any ISA defect found → fix spec first (18_decisions.md), regenerate.
+Done = `make swtest` all pass, every paper program assembles and passes. Any ISA defect found → fix spec first (22_decisions.md), regenerate.
 Commit per file. Update PROGRESS.md (Next: /phase5-skeleton). Stop.

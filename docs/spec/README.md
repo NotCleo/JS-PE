@@ -1,6 +1,6 @@
 # docs/spec: the specification and the design notes
 
-[Root README](../../README.md) · [All docs](../README.md) · [Decision log](../18_decisions.md)
+[Root README](../../README.md) · [All docs](../README.md) · [Decision log](../22_decisions.md)
 
 - These pages were written before the code. A change of the chip starts here, then goes to the RTL and the tools.
 - Reading order: requirements, arch, isa, pins, hostif, verif_plan.
@@ -21,15 +21,15 @@
 | [memmap.md](memmap.md) | who owns which words of the shared memory | `programs/cleo_mem.inc`; the assembler refuses overlaps |
 | [eth_rx.md](eth_rx.md) | the Ethernet receiver: decoder, ring of slots, registers | `jspe_eth_rx`, `_dpll`, `_crc`, `_smp`; the receiver of the simulator |
 | [verif_plan.md](verif_plan.md) | what is tested, against what, with which tool, when it counts as done | [sw/tests/](../../sw/tests), [test/](../../test/README.md), [formal/](../../formal/README.md) |
-| [protocol_tests.yaml](protocol_tests.yaml) | the tests of each finished protocol mode | read by `scripts/doc_lint.py`, counted in [verification 10](../08_verification.md#10-coverage) |
+| [protocol_tests.yaml](protocol_tests.yaml) | the tests of each finished protocol mode | read by `scripts/doc_lint.py`, counted in [verification 10](../10_verification.md#10-coverage) |
 | [programs/](programs/README.md) | the 112 protocol programs, their sizes and design notes | assembled for the chip; run by every test |
 
 ## Design notes
 
 | File | What it plans | What came of it |
 |---|---|---|
-| [websim_design.md](websim_design.md) | the chip in the browser: parts, rules, steps, what was rejected | [web/sim/](../../web/sim/README.md) |
-| [hotswap_design.md](hotswap_design.md) | the hot-swap demo: programs, partners, how a run is compared with the program alone | [sw/tests/hotswap.py](../../sw/tests/hotswap.py), [demo](../11_demo_hotswap.md) |
+| [websim_design.md](websim_design.md) | the chip in the browser: parts, rules, steps, what was rejected | [simulator/](../../simulator/README.md) |
+| [hotswap_design.md](hotswap_design.md) | the hot-swap demo: programs, partners, how a run is compared with the program alone | [sw/tests/hotswap.py](../../sw/tests/hotswap.py), [demo](../08_demo_hotswap.md) |
 | [scenario_design.md](scenario_design.md) | benches in YAML, start on the board | [host/scenario.py](../../host/scenario.py), [scenarios/](../../scenarios/README.md) |
 | [pio_link_design.md](pio_link_design.md) | a faster host link with the RP2350's programmable IO | `PioPort` in `host/jspe.py`, [sw/pio_emu.py](../../sw/pio_emu.py) |
 | [rnd_design.md](rnd_design.md) | random traffic for every program | `sw/tests/test_rnd.py`, `test/test_rnd.py` |

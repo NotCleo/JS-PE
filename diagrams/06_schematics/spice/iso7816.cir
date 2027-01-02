@@ -1,6 +1,6 @@
 * Smart card I/O: pull-up to 3 V
 * Is the edge of the I/O contact fast enough?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b iso7816.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b iso7816.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3

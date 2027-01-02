@@ -1,6 +1,6 @@
 # sw: assembler, simulator and their tests
 
-[Root README](../README.md) · [Start-here guide](../template/README.md) · [Software page](../docs/22_software.md) · [Instruction set](../docs/04_isa.md)
+[Root README](../README.md) · [Start-here guide](../template/README.md) · [Software page](../docs/04_software.md) · [Instruction set](../docs/03_isa.md)
 
 - The assembler turns a program into an image and refuses it if it can miss a deadline.
 - The simulator (ISS) does exactly what the chip does in each clock. The RTL is compared with it.

@@ -1,5 +1,5 @@
 name: interop
-# Off-the-shelf software against the design (docs/08_verification.md 15): OpenOCD over JTAG and SWD on the RTL simulation,
+# Off-the-shelf software against the design (docs/10_verification.md 15): OpenOCD over JTAG and SWD on the RTL simulation,
 # the Linux USB/IP stack on the USB device program in the ISS, and Linux ARP and ping over a TAP device on the 10BASE-T RTL.
 # driver-bench: stock Linux drivers in a virtual machine against Cleo with faults (tools/driver_bench).
 on:

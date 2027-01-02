@@ -1,9 +1,9 @@
 name: sim
-# The chip in the browser (web/sim/): tests recorded on the RTL with Icarus are replayed in the WebAssembly build, every pad on
+# The chip in the browser (simulator/): tests recorded on the RTL with Icarus are replayed in the WebAssembly build, every pad on
 # every clock; planted errors must be found; then the page in Chrome and Firefox. The website builds the same page from main.
 on:
   pull_request:
-    paths: &paths ['web/sim/**', 'src/**', 'test/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'scripts/fit.py', 'tools/driver_bench/cleo_i2c.py', '.github/workflows/sim.yaml']
+    paths: &paths ['simulator/**', 'src/**', 'test/**', 'sw/**', 'host/**', 'docs/spec/programs/**', 'scripts/fit.py', 'tools/driver_bench/cleo_i2c.py', '.github/workflows/sim.yaml']
   push:
     branches: [main]
     paths: *paths
@@ -34,9 +34,9 @@ jobs:
           cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt
       - name: the RAM of the page against IHP's model
-        run: web/sim/test/ram.sh | tee -a "$GITHUB_STEP_SUMMARY"
+        run: simulator/test/ram.sh | tee -a "$GITHUB_STEP_SUMMARY"
       - name: record system tests on the RTL
-        run: web/sim/test/record.sh -j 4
+        run: simulator/test/record.sh -j 4
       - uses: actions/upload-artifact@v7
         with:
           name: recordings
@@ -59,22 +59,22 @@ jobs:
           path: build/sim/rec
       - name: Verilator 5.020
         run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends verilator
-      - run: pip install -q -r requirements.txt -r web/sim/test/requirements.txt
+      - run: pip install -q -r requirements.txt -r simulator/test/requirements.txt
       - name: build
-        run: web/sim/build.sh
+        run: simulator/build.sh
       - name: every pad on every clock against Icarus, and three planted errors
         run: |
-          { echo '```'; web/sim/test/replay.sh || echo REPLAY FAILED; echo '```'; } | tee replay.txt
+          { echo '```'; simulator/test/replay.sh || echo REPLAY FAILED; echo '```'; } | tee replay.txt
           cat replay.txt >> "$GITHUB_STEP_SUMMARY"
           grep -qx PASS replay.txt
       - name: the parts against the Python models, the examples and the editor on the chip
         run: |
-          { echo '```'; web/sim/test/parts.sh || echo PARTS FAILED; echo '```'; } | tee parts.txt
+          { echo '```'; simulator/test/parts.sh || echo PARTS FAILED; echo '```'; } | tee parts.txt
           cat parts.txt >> "$GITHUB_STEP_SUMMARY"
           grep -qx PASS parts.txt
       - name: the page in Chrome and Firefox
         run: |
-          python3 web/sim/test/pages.py chrome firefox | tee pages.txt
+          python3 simulator/test/pages.py chrome firefox | tee pages.txt
           { echo '```'; cat pages.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         if: always()

@@ -1,6 +1,6 @@
 # Cleo RTL in Hardcaml
 
-[Root README](../README.md) · [src/](../src) · [architecture](../docs/03_architecture.md)
+[Root README](../README.md) · [src/](../src) · [architecture](../docs/02_architecture.md)
 
 - A hand translation of the frozen RTL in [`src/`](../src) (tag `rtl-freeze`) into [Hardcaml](https://github.com/janestreet/hardcaml), one OCaml module per Verilog module, with the same ports, hierarchy and instance names.
 - It is a complementary deliverable: **the layout is built from the Verilog in `src/`**, not from this folder.
@@ -89,7 +89,7 @@ scripts/hardcaml_sim.sh -j 4                          # from the repository root
 | `test_scenario_rtl` | UART, both directions at once ([uart_echo.yaml](../scenarios/uart_echo.yaml)) | 15 079 | 0 |
 | `test_sc1_ctrl_formats` | SPI controller, eight formats, and a chip reset in the middle of a transfer | 125 116 | 0 |
 | `test_a1_sensor_stretches_one_read` | I2C sensor that stretches one read | 116 431 | 0 |
-| `test_joybus_console_session` | [Joybus demo](../docs/10_demo_new_protocol.md): a console asks five times | 105 289 | 0 |
+| `test_joybus_console_session` | [Joybus demo](../docs/05_demo_new_protocol.md): a console asks five times | 105 289 | 0 |
 | `test_joybus_bad_frames` | Joybus demo: broken frames | 87 441 | 0 |
 
 - Loading the program over the host link is part of every test.

@@ -1,6 +1,6 @@
 * RS-232: driver level and slope at the worst load
 * Does the line reach 5 V, and is it slow enough?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b rs232.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b rs232.cir
 Vt t 0 PULSE(-6 6 2u 600n 600n 8.08u 17.36u)
 Ro t line 300
 Rl line 0 3k

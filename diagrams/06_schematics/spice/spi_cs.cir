@@ -1,6 +1,6 @@
 * SPI chip select pull-up
 * Does CS return to high when the pads are released?
-* Circuit and numbers: docs/07_wiring.md. Run: ngspice -b spi_cs.cir
+* Circuit and numbers: docs/18_wiring.md. Run: ngspice -b spi_cs.cir
 * Cleo pad: typical 53, slow 82 ohm
 .param Rpad=53
 V1 vdd 0 3.3
