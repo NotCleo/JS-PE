@@ -44,6 +44,7 @@ They write a light and a dark SVG into [diagrams/02_applications/](../diagrams/R
 
 | Script | What it does | Called by |
 |---|---|---|
+| [diagrams/terminal.py](diagrams/terminal.py) | records the commands of [Get Started](../README.md#get-started) in a new Ubuntu container and draws the animated picture from the recording | by hand; needs Docker |
 | [diagrams/hotswap.py](diagrams/hotswap.py) | draws the timeline of the [hot-swap demo](../docs/08_demo_hotswap.md) from a run on the simulator, light and dark | by hand, `./cleo.sh demo-hotswap` |
 
 ## Tests on the RTL and the netlist

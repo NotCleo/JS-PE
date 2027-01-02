@@ -196,7 +196,7 @@ Every limit with its reason, and what could still be fixed: [limits](12_limits.m
 
 ## AI use
 
-Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture, made 71 logged decisions and approved every merge; we read test results and reviews, not every line of RTL.
+Claude wrote the RTL, the tools, the tests, the proofs and the documents. Our team set the requirements and rules, chose the architecture, made 72 logged decisions and approved every merge; we read test results and reviews, not every line of RTL.
 
 We therefore built the checks so that they do not rely on the model: the specification came first, bus models were written apart from the programs, proofs were tested with planted errors, and outside software served as a partner. The models still failed in ways that matter. One wrong diagnosis of the memory macro kept us on a quarter of the memory for nine days.
 

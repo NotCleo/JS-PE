@@ -220,7 +220,7 @@ watch:  @rise p0 : sclr #0
 
 Next:
 
-- Write, check and run one: [first program in 15 minutes](template/README.md#1-first-program-in-15-minutes).
+- Write, check and run one: [first program in 15 minutes](template/README.md#first-program-in-15-minutes).
 - Language: [instruction set](docs/03_isa.md), [card](docs/03_isa_card.pdf), [assembler](docs/03_isa.md#7-assembler).
 - Examples with tests and [wiring schematics](docs/18_wiring.md): [every protocol](docs/07_protocols.md#2-every-protocol).
 
@@ -402,7 +402,7 @@ git clone https://github.com/NotCleo/JS-PE && cd JS-PE
 - Tried on Ubuntu 22.04 and 24.04, Debian 12 and Fedora, each on x86-64 in a clean container ([setup run](https://github.com/NotCleo/JS-PE/actions/runs/53051630777)). Not tried: macOS and ARM64.
 - On any other system `./cleo.sh setup --docker` uses the project's image.
 - In a browser, without an install: [GitHub Codespaces](https://codespaces.new/NotCleo/JS-PE), or the [simulator](https://notcleo.github.io/cleo/sim/), which also takes your own program ("Add a program").
-- Your first program: [15-minute path](template/README.md#1-first-program-in-15-minutes). Your own protocol: [step by step](template/README.md#6-write-your-own-protocol).
+- Your first program: [15-minute path](template/README.md#first-program-in-15-minutes). Your own protocol: [step by step](template/README.md#6-write-your-own-protocol).
 
 ## Repository
 
@@ -447,7 +447,7 @@ Code identifiers use the prefix `jspe_`; the name of the chip is Cleo.
 <!-- ai-use:begin -->
 
 - **Written by Claude:** the RTL, the assembler and simulator, the programs, the tests, the proofs and the documents.
-- **Decided by our team:** requirements, rules, the choice of architecture and the merges; [71 logged decisions](docs/20_ai_usage.md#4-decisions-by-our-team) are ours.
+- **Decided by our team:** requirements, rules, the choice of architecture and the merges; [72 logged decisions](docs/20_ai_usage.md#4-decisions-by-our-team) are ours.
 - **How we checked it:** spec first, then a simulator, then RTL compared with it in every clock; bus models written apart from the programs; proofs tested with planted errors; outside software ([list](docs/20_ai_usage.md#2-how-the-results-were-checked)).
 - **Amount:** 108 sessions, 23 million output tokens, 3 399 million tokens in all, most of them the same context read again (14 Nov to 28 Dec 2026, [by model](docs/20_ai_usage.md#3-tokens)).
 - **Where the models failed:** the 25 most significant failures have their cause and fix; six were false claims by a model ([table](docs/20_ai_usage.md#5-where-the-models-failed)).

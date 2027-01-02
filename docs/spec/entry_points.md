@@ -3,7 +3,7 @@
 The audit behind [cleo.sh](../../cleo.sh): each script, make target, board example and CI workflow of the repository.
 
 - **Reachable: 147.** Everything meant for a user has a task: 81 scripts and board examples, 47 make targets, 17 workflows.
-- **Internal: 56.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
+- **Internal: 57.** Parts of another script, steps inside a container, CI helpers, and records that need our own logs.
 - [test_cleo_sh.py](../../sw/tests/test_cleo_sh.py) fails if a new entry point is missing here, a named task does not exist, or a count is wrong.
 - Any make target also runs with `./cleo.sh make <target>`, any other command with `./cleo.sh shell <command>`.
 
@@ -175,6 +175,7 @@ The task runs the same checks on your computer; `layout` and `gate-level` print 
 
 | Entry point | Why it has no task |
 |---|---|
+| [scripts/diagrams/terminal.py](../../scripts/diagrams/terminal.py) | run by hand after a change of Get Started in the README |
 | [.claude/hooks/no_pgrep_wait.sh](../../.claude/hooks/no_pgrep_wait.sh) | rule for the coding assistant |
 | [.devcontainer/post_create.sh](../../.devcontainer/post_create.sh) | first start of the dev container |
 | [diagrams/gen/build.py](../../diagrams/gen/build.py) | part of run.py |

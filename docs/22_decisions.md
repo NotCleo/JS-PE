@@ -5455,3 +5455,15 @@ Every design choice, with its date, its reason and the option that was rejected.
 - Rejected: a change to `jspe_asm.py` or `jspe_iss.py` (every result was made with them); a second tutorial page (the same facts twice)
 - Cost: no chip change
 - Affects: D602, D652
+
+### D666
+
+2027-01-02
+
+- User request: the README in a judge's reading order: what Cleo is, team and submission, layout, a table of references, introduction, program structure with a full template, flexibility, protocols, evidence as questions, area / timing / power, get started, repository, AI use.
+- The README has a six-block overview; the full block drawing with names on its lines stays in [architecture](02_architecture.md#2-data-paths). Five drawings are new ([overview.py](../diagrams/gen/overview.py)), five moved to the page whose text they explain.
+- The AI-use bullets, die and core size are generated. `tutorial_check.py` compares the template in the README with its file.
+- The terminal picture is a recording of a new Ubuntu container ([terminal.py](../scripts/diagrams/terminal.py)), an animated SVG drawn by our own script.
+- Rejected: a GIF (several MB, text not sharp); renaming more folders than `web/sim/` (every link and CI path changes; the README explains the names instead)
+- Cost: no chip change
+- Affects: D578, D581, D590, D663

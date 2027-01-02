@@ -2,6 +2,7 @@
 # - docs/03_isa.md section 14: its programs and benches equal template/first/, and each bench gives the output on the page
 # - template/README.md, "First program in 15 minutes": each sh block whose output follows in a text block
 # - the line of the listing that the guide and the write-up quote for the template of a new protocol
+# - README.md shows template/first/general.s as it is
 # usage: tutorial_check.py
 import os
 import re
@@ -46,6 +47,9 @@ with tempfile.TemporaryDirectory() as d:                            # the templa
 for p in (GUIDE, "docs/01_writeup.md"):
     if want not in read(p):
         bad.append(f"{p}: the listing of the template says: {want}")
+
+if "```text\n" + read(FIRST + "/general.s") + "```" not in read("README.md"):
+    bad.append("README.md: the general template differs from %s/general.s" % FIRST)
 
 part = read(GUIDE).split("## First program in 15 minutes\n", 1)[1].split("\n## ", 1)[0]
 steps = re.findall(r"```sh\n([^`]*?)\n```\n\n```text\n(.*?)\n```", part, re.S)

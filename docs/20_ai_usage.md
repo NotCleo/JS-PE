@@ -64,7 +64,7 @@ Covers 14 Nov to 28 Dec 2026; Claude Code deletes logs older than 30 days, so th
 
 ## 4. Decisions by our team
 
-- 71 rows in 22_decisions.md record a decision of our team: they say "user decision", "user request" or "approved" ("user" is the team, as the model sees it).
+- 72 rows in 22_decisions.md record a decision of our team: they say "user decision", "user request" or "approved" ("user" is the team, as the model sees it).
 - D273, D294 and D438 use these words without being one and do not count.
 - Every other row was proposed by Claude and accepted with its step.
 
