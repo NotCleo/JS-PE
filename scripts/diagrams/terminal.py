@@ -66,7 +66,7 @@ def lines_of(events):  # (time share, text) for each line; a line that is rewrit
     rows, a = [], 0
     for m in re.finditer(r"\n|$", text):
         line = text[a:m.start()].rstrip("\r").split("\r")[-1]
-        rows.append((when[min(max(a, 0), len(when) - 1)] if when else 0, line[:COLS].rstrip()))
+        rows.append((when[min(max(a, 0), len(when) - 1)] if when else 0, line.rstrip() if len(line) <= COLS else line[:COLS - 1] + "…"))
         a = m.end()
     while rows and not rows[-1][1]:
         rows.pop()
