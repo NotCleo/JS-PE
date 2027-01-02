@@ -64,7 +64,7 @@ jobs:
           python -m pytest --collect-only -q -m "not slow" sw/tests > collect.txt || { tail -40 collect.txt; exit 1; }
           grep '::' collect.txt > out/all.txt
           awk -v s=${{ matrix.shard }} 'NR % 4 == s' out/all.txt > ids.txt
-          python -m pytest -q -p xdist.plugin -n auto --dist worksteal @ids.txt | tee out/run_${{ matrix.shard }}.log
+          python -m pytest -q -p xdist.plugin -n auto --dist worksteal --junitxml=out/junit_${{ matrix.shard }}.xml @ids.txt | tee out/run_${{ matrix.shard }}.log
 
       - uses: actions/upload-artifact@v7
         if: always()
